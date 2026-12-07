@@ -109,7 +109,18 @@ public:
 
 	virtual void configure(const RenderSceneBuffersConfiguration *p_config) = 0;
 
+	// Retro rendering (rendering/retro_rendering/enabled): the viewport's vertex snapping, affine texture mapping, colour depth and dithering.
+	struct RetroRendering {
+		bool vertex_snap = false;
+		bool affine_texture_mapping = false;
+		int color_depth = 0; // Bits kept per colour channel, 1 to 8; 0 off.
+		bool dither = false;
+		Size2i resolution; // The grid, in cells across the viewport; (0, 0) is the viewport's own size.
+		float dither_matrix[16] = {}; // Offsets in levels of the cut, row by row from the top-left.
+	};
+
 	// for those settings that are unlikely to require buffers to be recreated, we'll add setters
+	virtual void set_retro_rendering(const RetroRendering &p_retro_rendering) {}
 	virtual void set_fsr_sharpness(float p_fsr_sharpness) = 0;
 	virtual void set_texture_mipmap_bias(float p_texture_mipmap_bias) = 0;
 	virtual void set_anisotropic_filtering_level(RSE::ViewportAnisotropicFiltering p_anisotropic_filtering_level) = 0;

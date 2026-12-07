@@ -195,6 +195,9 @@
 		<member name="disable_receive_shadows" type="bool" setter="set_flag" getter="get_flag" default="false">
 			If [code]true[/code], the object receives no shadow that would otherwise be cast onto it.
 		</member>
+		<member name="disable_retro_rendering" type="bool" setter="set_flag" getter="get_flag" default="false">
+			If [code]true[/code], the viewport's retro rendering (vertex snapping, affine texture mapping and color depth) isn't applied to this material. Useful for 3D that belongs to the interface, such as a cursor. See [member ProjectSettings.rendering/retro_rendering/enabled].
+		</member>
 		<member name="disable_specular_occlusion" type="bool" setter="set_flag" getter="get_flag" default="false">
 			If [code]true[/code], disables specular occlusion even if [member ProjectSettings.rendering/reflections/specular_occlusion/enabled] is [code]false[/code].
 		</member>
@@ -432,7 +435,7 @@
 			The texture to use for multiplying the intensity of the subsurface scattering transmittance intensity. See also [member subsurf_scatter_texture]. Ignored if [member subsurf_scatter_skin_mode] is [code]true[/code].
 		</member>
 		<member name="texture_filter" type="int" setter="set_texture_filter" getter="get_texture_filter" enum="BaseMaterial3D.TextureFilter" default="3">
-			Filter flags for the texture.
+			Filter flags for the texture. If left at the default, [constant TEXTURE_FILTER_LINEAR_WITH_MIPMAPS], the filter set in [member ProjectSettings.rendering/textures/default_3d_texture_filter] is used instead, which is also Linear Mipmap unless the project changes it.
 			[b]Note:[/b] [member heightmap_texture] is always sampled with linear filtering, even if nearest-neighbor filtering is selected here. This is to ensure the heightmap effect looks as intended. If you need sharper height transitions between pixels, resize the heightmap texture in an image editor with nearest-neighbor filtering.
 		</member>
 		<member name="texture_repeat" type="bool" setter="set_flag" getter="get_flag" default="true">
@@ -785,7 +788,10 @@
 		<constant name="FLAG_USE_FOV_OVERRIDE" value="24" enum="Flags">
 			Enables using [member fov_override].
 		</constant>
-		<constant name="FLAG_MAX" value="25" enum="Flags">
+		<constant name="FLAG_DISABLE_RETRO_RENDERING" value="25" enum="Flags">
+			Disables the viewport's retro rendering for this material.
+		</constant>
+		<constant name="FLAG_MAX" value="26" enum="Flags">
 			Represents the size of the [enum Flags] enum.
 		</constant>
 		<constant name="DIFFUSE_BURLEY" value="0" enum="DiffuseMode">

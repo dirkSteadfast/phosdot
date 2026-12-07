@@ -156,6 +156,18 @@ void RenderSceneDataRD::update_ubo(RID p_uniform_buffer, RSE::ViewportDebugDraw 
 	ubo.flags |= material_uv2_mode ? SCENE_DATA_FLAGS_USE_UV2_MATERIAL : 0;
 	ubo.flags |= shadow_pass ? SCENE_DATA_FLAGS_IN_SHADOW_PASS : 0;
 
+	// Retro rendering: read by the scene shaders only when rendering/retro_rendering/enabled compiled it into them.
+	ubo.flags |= retro_rendering.vertex_snap ? SCENE_DATA_FLAGS_RETRO_VERTEX_SNAP : 0;
+	ubo.flags |= retro_rendering.affine_texture_mapping ? SCENE_DATA_FLAGS_RETRO_AFFINE : 0;
+	ubo.flags |= retro_rendering.color_depth > 0 ? SCENE_DATA_FLAGS_RETRO_COLOR_DEPTH : 0;
+	ubo.flags |= retro_rendering.color_depth > 0 && retro_rendering.dither ? SCENE_DATA_FLAGS_RETRO_DITHER : 0;
+	ubo.retro_resolution[0] = retro_rendering.resolution.x > 0 ? retro_rendering.resolution.x : p_viewport_size.x;
+	ubo.retro_resolution[1] = retro_rendering.resolution.y > 0 ? retro_rendering.resolution.y : p_viewport_size.y;
+	ubo.retro_color_levels = float((1 << CLAMP(retro_rendering.color_depth, 1, 8)) - 1);
+	for (int i = 0; i < 16; i++) {
+		ubo.retro_dither_matrix[i] = retro_rendering.dither_matrix[i];
+	}
+
 	if (p_debug_mode == RSE::VIEWPORT_DEBUG_DRAW_UNSHADED) {
 		ubo.flags |= SCENE_DATA_FLAGS_USE_AMBIENT_LIGHT;
 		ubo.ambient_light_color_energy[0] = 1;

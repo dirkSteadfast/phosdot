@@ -1446,6 +1446,10 @@ void RendererSceneRenderRD::render_scene(const Ref<RenderSceneBuffers> &p_render
 
 		scene_data.time = time;
 		scene_data.time_step = time_step;
+
+		if (!p_reflection_probe.is_valid()) {
+			scene_data.retro_rendering = rb->get_retro_rendering();
+		}
 	}
 
 	//assign render data

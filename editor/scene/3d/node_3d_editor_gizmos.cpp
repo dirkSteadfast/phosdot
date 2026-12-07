@@ -666,7 +666,7 @@ bool EditorNode3DGizmo::intersect_ray(Camera3D *p_camera, const Point2 &p_point,
 		float scale = t.origin.distance_to(p_camera->get_camera_transform().origin);
 
 		if (p_camera->get_projection() == Camera3D::PROJECTION_ORTHOGONAL) {
-			float aspect = p_camera->get_viewport()->get_visible_rect().size.aspect();
+			float aspect = p_camera->get_viewport()->get_visible_rect().size.aspect() * p_camera->get_pixel_aspect();
 			float size = p_camera->get_size();
 			scale = size / aspect;
 		}

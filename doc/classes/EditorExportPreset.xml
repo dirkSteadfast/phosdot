@@ -134,6 +134,13 @@
 				Returns the export mode used by GDScript files. [code]0[/code] for "Text", [code]1[/code] for "Binary tokens", and [code]2[/code] for "Compressed binary tokens (smaller files)".
 			</description>
 		</method>
+		<method name="get_variant_tags" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns this preset's variant tags as a comma-separated string, in the order they're looked for.
+				A file named [code]name.TAG.ext[/code] beside [code]name.ext[/code] is a variant of it when any preset lists [code]TAG[/code] in its variant tags. On export, each file is replaced by its first variant found in this preset's order, and a [code].remap[/code] file sends the original path to it, so everything that refers to the original loads the variant. Variant files never export under their own name. Variant tags are also feature tags of the exported project (see [method OS.has_feature]).
+			</description>
+		</method>
 		<method name="get_version" qualifiers="const">
 			<return type="String" />
 			<param index="0" name="name" type="StringName" />

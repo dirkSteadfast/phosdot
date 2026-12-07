@@ -603,7 +603,7 @@ void ProjectManager::_open_selected_projects() {
 
 	const HashSet<String> &selected_list = project_list->get_selected_project_keys();
 	for (const String &path : selected_list) {
-		String conf = path.path_join("project.godot");
+		String conf = path.path_join(ProjectSettings::PROJECT_FILE_NAME);
 
 		if (!FileAccess::exists(conf)) {
 			loading_label->hide();
@@ -1099,7 +1099,7 @@ void ProjectManager::_apply_project_tags() {
 		}
 	}
 
-	const String project_godot = project_list->get_selected_projects()[0].path.path_join("project.godot");
+	const String project_godot = project_list->get_selected_projects()[0].path.path_join(ProjectSettings::PROJECT_FILE_NAME);
 	ProjectSettings *cfg = memnew(ProjectSettings(project_godot));
 	if (!cfg->is_project_loaded()) {
 		memdelete(cfg);
@@ -1197,7 +1197,7 @@ void ProjectManager::_minor_project_migrate() {
 			Ref<ConfigFile> layout_file;
 			layout_file.instantiate();
 
-			const String layout_path = migrated_project.path.path_join(".godot/editor/editor_layout.cfg");
+			const String layout_path = migrated_project.path.path_join("." + ProjectSettings::PROJECT_DATA_DIR_NAME_SUFFIX + "/editor/editor_layout.cfg");
 			Error err = layout_file->load(layout_path);
 			if (err == OK) {
 				for (int i = 0; i < 4; i++) {

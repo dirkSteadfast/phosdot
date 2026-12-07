@@ -102,6 +102,11 @@ layout(location = 0) out vec3 vertex_interp;
 layout(location = 1) out vec3 normal_interp;
 #endif
 
+#if defined(USE_RETRO_RENDERING) && !defined(RETRO_AFFINE_DISABLED) && !defined(USE_MULTIVIEW)
+// Retro rendering's affine texture mapping: COLOR, UV and UV2 passed a second time, without perspective correction.
+#define RETRO_AFFINE
+#endif
+
 #if defined(COLOR_USED)
 layout(location = 2) out vec4 color_interp;
 #endif
@@ -113,6 +118,18 @@ layout(location = 3) out vec2 uv_interp;
 #if defined(UV2_USED) || defined(USE_LIGHTMAP)
 layout(location = 4) out vec2 uv2_interp;
 #endif
+
+#ifdef RETRO_AFFINE
+#if defined(COLOR_USED)
+layout(location = 15) noperspective out vec4 color_interp_affine;
+#endif
+#ifdef UV_USED
+layout(location = 16) noperspective out vec2 uv_interp_affine;
+#endif
+#if defined(UV2_USED) || defined(USE_LIGHTMAP)
+layout(location = 17) noperspective out vec2 uv2_interp_affine;
+#endif
+#endif // RETRO_AFFINE
 
 #if defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED)
 layout(location = 5) out vec3 tangent_interp;
@@ -815,6 +832,23 @@ void main() {
 			scene_data_block.data.viewport_size,
 			scene_data_block.data.directional_light_count,
 			screen_position);
+
+#ifdef RETRO_AFFINE
+#if defined(COLOR_USED)
+	color_interp_affine = color_interp;
+#endif
+#ifdef UV_USED
+	uv_interp_affine = uv_interp;
+#endif
+#if defined(UV2_USED) || defined(USE_LIGHTMAP)
+	uv2_interp_affine = uv2_interp;
+#endif
+#endif // RETRO_AFFINE
+#if defined(USE_RETRO_RENDERING) && !defined(RETRO_VERTEX_SNAP_DISABLED) && !defined(MODE_RENDER_MATERIAL) && !defined(USE_MULTIVIEW)
+	if (bool(scene_data_block.data.flags & SCENE_DATA_FLAGS_RETRO_VERTEX_SNAP) && !IN_SHADOW_PASS) {
+		gl_Position = retro_vertex_snap(scene_data_block.data, gl_Position);
+	}
+#endif
 }
 
 #[fragment]
@@ -881,12 +915,31 @@ layout(location = 0) in vec3 vertex_interp;
 layout(location = 1) in vec3 normal_interp;
 #endif
 
+#if defined(USE_RETRO_RENDERING) && !defined(RETRO_AFFINE_DISABLED) && !defined(USE_MULTIVIEW)
+// Retro rendering's affine texture mapping: COLOR, UV and UV2 passed a second time, without perspective correction.
+#define RETRO_AFFINE
+#endif
+
 #if defined(COLOR_USED)
+#ifdef RETRO_AFFINE
+layout(location = 2) in vec4 color_interp_perspective;
+layout(location = 15) noperspective in vec4 color_interp_affine;
+vec4 color_interp; // One of the two, picked at the start of main().
+#else
 layout(location = 2) in vec4 color_interp;
+#define color_interp_perspective color_interp
+#endif
 #endif
 
 #ifdef UV_USED
+#ifdef RETRO_AFFINE
+layout(location = 3) in vec2 uv_interp_perspective;
+layout(location = 16) noperspective in vec2 uv_interp_affine;
+vec2 uv_interp;
+#else
 layout(location = 3) in vec2 uv_interp;
+#define uv_interp_perspective uv_interp
+#endif
 #endif
 
 // Provides the streaming_lod helpers
@@ -897,7 +950,13 @@ float streaming_lod = 32.0; // Defaults to value past the coursest quality.
 #endif
 
 #if defined(UV2_USED) || defined(USE_LIGHTMAP)
+#ifdef RETRO_AFFINE
+layout(location = 4) in vec2 uv2_interp_perspective;
+layout(location = 17) noperspective in vec2 uv2_interp_affine;
+vec2 uv2_interp;
+#else
 layout(location = 4) in vec2 uv2_interp;
+#endif
 #endif
 
 #if defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED)
@@ -1104,6 +1163,21 @@ void main() {
 	}
 #endif
 
+#ifdef RETRO_AFFINE
+	{
+		bool retro_affine = bool(scene_data_block.data.flags & SCENE_DATA_FLAGS_RETRO_AFFINE);
+#if defined(COLOR_USED)
+		color_interp = retro_affine ? color_interp_affine : color_interp_perspective;
+#endif
+#ifdef UV_USED
+		uv_interp = retro_affine ? uv_interp_affine : uv_interp_perspective;
+#endif
+#if defined(UV2_USED) || defined(USE_LIGHTMAP)
+		uv2_interp = retro_affine ? uv2_interp_affine : uv2_interp_perspective;
+#endif
+	}
+#endif // RETRO_AFFINE
+
 	//lay out everything, whatever is unused is optimized away anyway
 	vec3 vertex = vertex_interp;
 #ifdef USE_MULTIVIEW
@@ -1160,6 +1234,10 @@ void main() {
 	}
 #endif // DO_SIDE_CHECK
 #endif // NORMAL_USED
+
+#if defined(USE_RETRO_RENDERING) || defined(DITHER_USED)
+	bool retro_dither = true; // RETRO_DITHER: whether this fragment dithers, when retro rendering's colour depth dithers.
+#endif
 
 #ifdef UV_USED
 	vec2 uv = uv_interp;
@@ -2420,6 +2498,12 @@ void main() {
 	// Draw "fixed" fog before volumetric fog to ensure volumetric fog can appear in front of the sky.
 	out_color.rgb = mix(out_color.rgb, fog.rgb, fog.a);
 #endif // !FOG_DISABLED
+
+#if defined(USE_RETRO_RENDERING) && !defined(RETRO_COLOR_DEPTH_DISABLED)
+	if (bool(scene_data.flags & SCENE_DATA_FLAGS_RETRO_COLOR_DEPTH)) {
+		out_color.rgb = hvec3(retro_color_cut(scene_data, vec3(out_color.rgb), retro_dither, gl_FragCoord.xy));
+	}
+#endif
 
 	// On mobile we use a UNORM buffer with 10bpp which results in a range from 0.0 - 1.0 resulting in HDR breaking
 	// We divide by sc_luminance_multiplier to support a range from 0.0 - 2.0 both increasing precision on bright and darker images

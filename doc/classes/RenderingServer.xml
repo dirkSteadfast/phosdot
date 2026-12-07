@@ -182,6 +182,14 @@
 				Sets camera to use perspective projection. Objects on the screen becomes smaller when they are far away.
 			</description>
 		</method>
+		<method name="camera_set_pixel_aspect">
+			<return type="void" />
+			<param index="0" name="camera" type="RID" />
+			<param index="1" name="pixel_aspect" type="float" />
+			<description>
+				Sets the shape of the viewport's pixels as they are shown, their width divided by their height, for a camera set to perspective, orthogonal or frustum projection. The camera's projections use the viewport's aspect ratio multiplied by this value. [code]1.0[/code] (the default) is square. Equivalent to [member Camera3D.pixel_aspect].
+			</description>
+		</method>
 		<method name="camera_set_transform">
 			<return type="void" />
 			<param index="0" name="camera" type="RID" />
@@ -4421,6 +4429,19 @@
 			<param index="1" name="enabled" type="bool" />
 			<description>
 				If [code]true[/code], render the contents of the viewport directly to screen. This allows a low-level optimization where you can skip drawing a viewport to the root viewport. While this optimization can result in a significant increase in speed (especially on older devices), it comes at a cost of usability. When this is enabled, you cannot read from the viewport or from the screen_texture. You also lose the benefit of certain window settings, such as the various stretch modes. Another consequence to be aware of is that in 2D the rendering happens in window coordinates, so if you have a viewport that is double the size of the window, and you set this, then only the portion that fits within the window will be drawn, no automatic scaling is possible, even if your game scene is significantly larger than the window size.
+			</description>
+		</method>
+		<method name="viewport_set_retro_rendering">
+			<return type="void" />
+			<param index="0" name="viewport" type="RID" />
+			<param index="1" name="vertex_snap" type="bool" />
+			<param index="2" name="affine_texture_mapping" type="bool" />
+			<param index="3" name="color_depth" type="int" />
+			<param index="4" name="dither" type="bool" />
+			<param index="5" name="resolution" type="Vector2i" />
+			<param index="6" name="dither_matrix" type="PackedFloat32Array" />
+			<description>
+				Sets the viewport's retro rendering: vertex snapping, affine texture mapping, the color depth in bits (0 off, up to 8), ordered dithering, the grid they work on ([code]Vector2i(0, 0)[/code] for the viewport's size) and the 16 dither offsets. Takes effect from the next frame, with no shader recompiled. Only has an effect when [member ProjectSettings.rendering/retro_rendering/enabled] is [code]true[/code]. See [member Viewport.retro_vertex_snap] and the other [code]retro_*[/code] properties of [Viewport].
 			</description>
 		</method>
 		<method name="viewport_set_scaling_3d_mode">

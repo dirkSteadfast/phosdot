@@ -392,6 +392,99 @@ TEST_CASE("[SceneTree][Camera3D] Project ray") {
 	memdelete(mock_viewport);
 }
 
+static bool projections_equal_approx(const Projection &p_a, const Projection &p_b) {
+	for (int i = 0; i < 4; i++) {
+		if (!p_a.columns[i].is_equal_approx(p_b.columns[i])) {
+			return false;
+		}
+	}
+	return true;
+}
+
+TEST_CASE("[SceneTree][Camera3D] Pixel aspect") {
+	// A 512x240 viewport whose pixels are shown 0.625 times as wide as they are high is shown at 4:3,
+	// like a 640x480 viewport with square pixels, so the two cameras must see the same.
+	SubViewport *stretched_viewport = memnew(SubViewport);
+	stretched_viewport->set_size(Vector2i(512, 240));
+	SubViewport *square_viewport = memnew(SubViewport);
+	square_viewport->set_size(Vector2i(640, 480));
+	SceneTree::get_singleton()->get_root()->add_child(stretched_viewport);
+	SceneTree::get_singleton()->get_root()->add_child(square_viewport);
+	Camera3D *stretched = memnew(Camera3D);
+	Camera3D *square = memnew(Camera3D);
+	stretched_viewport->add_child(stretched);
+	square_viewport->add_child(square);
+
+	const Vector2 stretched_size(512, 240);
+	const Vector2 square_size(640, 480);
+	const Vector3 points[] = { Vector3(-1.5, 1.0, -5.0), Vector3(2.0, -0.5, -8.0), Vector3(0.3, 0.2, -3.0) };
+	const Vector2 fractions[] = { Vector2(0.1, 0.2), Vector2(0.5, 0.5), Vector2(0.93, 0.71) };
+
+	SUBCASE("Default, setter and invalid values") {
+		CHECK(stretched->get_pixel_aspect() == doctest::Approx(1.0));
+		stretched->set_pixel_aspect(0.625);
+		CHECK(stretched->get_pixel_aspect() == doctest::Approx(0.625));
+		ERR_PRINT_OFF;
+		stretched->set_pixel_aspect(0.0);
+		stretched->set_pixel_aspect(-1.0);
+		ERR_PRINT_ON;
+		CHECK(stretched->get_pixel_aspect() == doctest::Approx(0.625));
+	}
+
+	SUBCASE("Perspective projection") {
+		stretched->set_perspective(50.0f, 0.05f, 100.0f);
+		square->set_perspective(50.0f, 0.05f, 100.0f);
+		stretched->set_pixel_aspect(0.625);
+		CHECK(projections_equal_approx(stretched->get_camera_projection(), square->get_camera_projection()));
+		for (const Vector3 &point : points) {
+			CHECK((stretched->unproject_position(point) / stretched_size).is_equal_approx(square->unproject_position(point) / square_size));
+		}
+		for (const Vector2 &fraction : fractions) {
+			CHECK(stretched->project_ray_normal(fraction * stretched_size).is_equal_approx(square->project_ray_normal(fraction * square_size)));
+		}
+		// Just inside and just outside the left and right edges of the shown image.
+		for (const real_t x : { 0.02, 0.98, -0.02, 1.02 }) {
+			const Vector3 point = square->project_position(Vector2(x, 0.5) * square_size, 5.0);
+			CHECK(stretched->is_position_in_frustum(point) == square->is_position_in_frustum(point));
+		}
+		// The control: with square pixels, the stretched viewport's camera sees a wider view.
+		stretched->set_pixel_aspect(1.0);
+		CHECK_FALSE(projections_equal_approx(stretched->get_camera_projection(), square->get_camera_projection()));
+	}
+
+	SUBCASE("Orthogonal projection") {
+		stretched->set_orthogonal(6.0f, 0.05f, 100.0f);
+		square->set_orthogonal(6.0f, 0.05f, 100.0f);
+		stretched->set_pixel_aspect(0.625);
+		CHECK(projections_equal_approx(stretched->get_camera_projection(), square->get_camera_projection()));
+		for (const Vector3 &point : points) {
+			CHECK((stretched->unproject_position(point) / stretched_size).is_equal_approx(square->unproject_position(point) / square_size));
+		}
+		for (const Vector2 &fraction : fractions) {
+			CHECK(stretched->project_ray_origin(fraction * stretched_size).is_equal_approx(square->project_ray_origin(fraction * square_size)));
+		}
+		stretched->set_pixel_aspect(1.0);
+		CHECK_FALSE(projections_equal_approx(stretched->get_camera_projection(), square->get_camera_projection()));
+	}
+
+	SUBCASE("Frustum projection") {
+		stretched->set_frustum(0.05f, Vector2(0.008, 0.004), 0.05f, 100.0f);
+		square->set_frustum(0.05f, Vector2(0.008, 0.004), 0.05f, 100.0f);
+		stretched->set_pixel_aspect(0.625);
+		CHECK(projections_equal_approx(stretched->get_camera_projection(), square->get_camera_projection()));
+		for (const Vector3 &point : points) {
+			CHECK((stretched->unproject_position(point) / stretched_size).is_equal_approx(square->unproject_position(point) / square_size));
+		}
+		stretched->set_pixel_aspect(1.0);
+		CHECK_FALSE(projections_equal_approx(stretched->get_camera_projection(), square->get_camera_projection()));
+	}
+
+	memdelete(stretched);
+	memdelete(square);
+	memdelete(stretched_viewport);
+	memdelete(square_viewport);
+}
+
 } // namespace TestCamera3D
 
 #endif // _3D_DISABLED

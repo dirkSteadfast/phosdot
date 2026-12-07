@@ -85,6 +85,7 @@ public:
 		Vector2 offset;
 		uint32_t visible_layers;
 		bool vaspect;
+		float pixel_aspect; // The shown width of one of the viewport's pixels over its height.
 		RID env;
 		RID attributes;
 		RID compositor;
@@ -102,6 +103,7 @@ public:
 			size = 1.0;
 			offset = Vector2();
 			vaspect = false;
+			pixel_aspect = 1.0;
 		}
 	};
 
@@ -120,6 +122,7 @@ public:
 	virtual void camera_set_camera_attributes(RID p_camera, RID p_attributes);
 	virtual void camera_set_compositor(RID p_camera, RID p_compositor);
 	virtual void camera_set_use_vertical_aspect(RID p_camera, bool p_enable);
+	virtual void camera_set_pixel_aspect(RID p_camera, float p_pixel_aspect);
 	virtual bool is_camera(RID p_camera) const;
 #ifndef XR_DISABLED
 	virtual bool is_xr_camera(RID p_camera) const;

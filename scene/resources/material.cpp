@@ -556,11 +556,17 @@ ShaderMaterial::~ShaderMaterial() {
 
 HashMap<BaseMaterial3D::MaterialKey, BaseMaterial3D::ShaderData, BaseMaterial3D::MaterialKey> BaseMaterial3D::shader_map;
 Mutex BaseMaterial3D::shader_map_mutex;
+BaseMaterial3D::TextureFilter BaseMaterial3D::project_texture_filter = BaseMaterial3D::TEXTURE_FILTER_LINEAR_WITH_MIPMAPS;
 BaseMaterial3D::ShaderNames *BaseMaterial3D::shader_names = nullptr;
 Mutex BaseMaterial3D::material_mutex;
 SelfList<BaseMaterial3D>::List BaseMaterial3D::dirty_materials;
 
 void BaseMaterial3D::init_shaders() {
+	// The 3D counterpart of rendering/textures/canvas_textures/default_texture_filter. Read once here,
+	// hence the restart flag. An out-of-range value from a hand-edited project file falls back to the default.
+	const int project_filter = GLOBAL_DEF_RST_BASIC(PropertyInfo(Variant::INT, "rendering/textures/default_3d_texture_filter", PROPERTY_HINT_ENUM, "Nearest,Linear,Nearest Mipmap,Linear Mipmap,Nearest Mipmap Anisotropic,Linear Mipmap Anisotropic"), TEXTURE_FILTER_LINEAR_WITH_MIPMAPS);
+	project_texture_filter = (project_filter >= 0 && project_filter < TEXTURE_FILTER_MAX) ? TextureFilter(project_filter) : TEXTURE_FILTER_LINEAR_WITH_MIPMAPS;
+
 	shader_names = memnew(ShaderNames);
 
 	shader_names->albedo = "albedo";
@@ -702,7 +708,8 @@ void BaseMaterial3D::_update_shader() {
 	// Force linear filtering for the heightmap texture, as the heightmap effect
 	// looks broken with nearest-neighbor filtering (with and without Deep Parallax).
 	String texfilter_height_str;
-	switch (texture_filter) {
+	// From the key, not the property, so the project's default filter is applied.
+	switch ((TextureFilter)mk.texture_filter) {
 		case TEXTURE_FILTER_NEAREST:
 			texfilter_str = "filter_nearest";
 			texfilter_height_str = "filter_linear";
@@ -873,6 +880,9 @@ void BaseMaterial3D::_update_shader() {
 	}
 	if (flags[FLAG_DISABLE_SPECULAR_OCCLUSION]) {
 		code += ", specular_occlusion_disabled";
+	}
+	if (flags[FLAG_DISABLE_RETRO_RENDERING]) {
+		code += ", retro_rendering_disabled";
 	}
 	if (transparency == TRANSPARENCY_ALPHA_DEPTH_PRE_PASS) {
 		code += ", depth_prepass_alpha";
@@ -3629,6 +3639,7 @@ void BaseMaterial3D::_bind_methods() {
 	ADD_PROPERTYI(PropertyInfo(Variant::BOOL, "disable_ambient_light"), "set_flag", "get_flag", FLAG_DISABLE_AMBIENT_LIGHT);
 	ADD_PROPERTYI(PropertyInfo(Variant::BOOL, "disable_fog"), "set_flag", "get_flag", FLAG_DISABLE_FOG);
 	ADD_PROPERTYI(PropertyInfo(Variant::BOOL, "disable_specular_occlusion"), "set_flag", "get_flag", FLAG_DISABLE_SPECULAR_OCCLUSION);
+	ADD_PROPERTYI(PropertyInfo(Variant::BOOL, "disable_retro_rendering"), "set_flag", "get_flag", FLAG_DISABLE_RETRO_RENDERING);
 
 	ADD_GROUP("Vertex Color", "vertex_color");
 	ADD_PROPERTYI(PropertyInfo(Variant::BOOL, "vertex_color_use_as_albedo"), "set_flag", "get_flag", FLAG_ALBEDO_FROM_VERTEX_COLOR);
@@ -3914,6 +3925,7 @@ void BaseMaterial3D::_bind_methods() {
 	BIND_ENUM_CONSTANT(FLAG_DISABLE_SPECULAR_OCCLUSION);
 	BIND_ENUM_CONSTANT(FLAG_USE_Z_CLIP_SCALE);
 	BIND_ENUM_CONSTANT(FLAG_USE_FOV_OVERRIDE);
+	BIND_ENUM_CONSTANT(FLAG_DISABLE_RETRO_RENDERING);
 	BIND_ENUM_CONSTANT(FLAG_MAX);
 
 	BIND_ENUM_CONSTANT(DIFFUSE_BURLEY);

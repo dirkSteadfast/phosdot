@@ -279,6 +279,7 @@ public:
 		FLAG_DISABLE_SPECULAR_OCCLUSION,
 		FLAG_USE_Z_CLIP_SCALE,
 		FLAG_USE_FOV_OVERRIDE,
+		FLAG_DISABLE_RETRO_RENDERING,
 		FLAG_MAX
 	};
 
@@ -415,6 +416,9 @@ private:
 
 	static HashMap<MaterialKey, ShaderData, MaterialKey> shader_map;
 	static Mutex shader_map_mutex;
+	// The filter used for materials left at the default, TEXTURE_FILTER_LINEAR_WITH_MIPMAPS.
+	// Read from rendering/textures/default_3d_texture_filter in init_shaders().
+	static TextureFilter project_texture_filter;
 
 	MaterialKey current_key;
 
@@ -426,7 +430,7 @@ private:
 		mk.depth_draw_mode = depth_draw_mode;
 		mk.depth_test = depth_test;
 		mk.cull_mode = cull_mode;
-		mk.texture_filter = texture_filter;
+		mk.texture_filter = texture_filter == TEXTURE_FILTER_LINEAR_WITH_MIPMAPS ? project_texture_filter : texture_filter;
 		mk.transparency = transparency;
 		mk.shading_mode = shading_mode;
 		mk.roughness_channel = roughness_texture_channel;

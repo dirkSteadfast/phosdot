@@ -204,6 +204,11 @@
 		<member name="near" type="float" setter="set_near" getter="get_near" default="0.05">
 			The distance to the near culling boundary for this camera relative to its local Z axis. Lower values allow the camera to see objects more up close to its origin, at the cost of lower precision across the [i]entire[/i] range. Values lower than the default can lead to increased Z-fighting.
 		</member>
+		<member name="pixel_aspect" type="float" setter="set_pixel_aspect" getter="get_pixel_aspect" default="1.0">
+			The shape of one of the viewport's pixels as it is shown: its width divided by its height. [code]1.0[/code] is square. Use it when a viewport is rendered at one size and displayed stretched to another aspect ratio, so its pixels are shown non-square. For example, a [code]512x240[/code] image shown at 4:3 has a pixel aspect of [code](4.0 / 3.0) / (512.0 / 240.0) = 0.625[/code].
+			Every projection this camera makes uses the viewport's aspect ratio multiplied by this value: rendering, culling, shadow splits, [method get_camera_projection], [method get_frustum], [method is_position_in_frustum], [method project_position], [method unproject_position], [method project_ray_normal] and [method project_ray_origin]. As a result, every material is drawn with the correct proportions on the displayed image, with no change needed in its shader.
+			[b]Note:[/b] [XRCamera3D] ignores this property, as its projection is supplied by the [XRInterface].
+		</member>
 		<member name="projection" type="int" setter="set_projection" getter="get_projection" enum="Camera3D.ProjectionType" default="0">
 			The camera's projection mode. In [constant PROJECTION_PERSPECTIVE] mode, objects' Z distance from the camera's local space scales their perceived size.
 		</member>

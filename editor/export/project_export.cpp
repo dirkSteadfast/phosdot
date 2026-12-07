@@ -431,6 +431,7 @@ void ProjectExportDialog::_edit_preset(int p_index) {
 	}
 
 	custom_features->set_text(current->get_custom_features());
+	variant_tags->set_text(current->get_variant_tags());
 	_update_feature_list();
 	_update_export_all();
 	child_controls_changed();
@@ -509,6 +510,9 @@ void ProjectExportDialog::_update_feature_list() {
 			features_list.push_back(f);
 		}
 	}
+	for (const String &tag : current->get_variant_tag_list()) {
+		features_list.push_back(tag);
+	}
 
 	feature_set.clear();
 	for (const String &E : features_list) {
@@ -544,6 +548,18 @@ void ProjectExportDialog::_custom_features_changed(const String &p_text) {
 	ERR_FAIL_COND(current.is_null());
 
 	current->set_custom_features(p_text);
+	_update_feature_list();
+}
+
+void ProjectExportDialog::_variant_tags_changed(const String &p_text) {
+	if (updating) {
+		return;
+	}
+
+	Ref<EditorExportPreset> current = get_current_preset();
+	ERR_FAIL_COND(current.is_null());
+
+	current->set_variant_tags(p_text);
 	_update_feature_list();
 }
 
@@ -837,6 +853,7 @@ void ProjectExportDialog::_duplicate_preset() {
 	preset->set_patch_delta_include_filter(current->get_patch_delta_include_filter());
 	preset->set_patch_delta_exclude_filter(current->get_patch_delta_exclude_filter());
 	preset->set_custom_features(current->get_custom_features());
+	preset->set_variant_tags(current->get_variant_tags());
 	preset->set_enc_in_filters_str(current->get_enc_in_filters_str());
 	preset->set_enc_ex_filters_str(current->get_enc_ex_filters_str());
 	preset->set_enc_pck(current->get_enc_pck());
@@ -1926,6 +1943,10 @@ ProjectExportDialog::ProjectExportDialog() {
 	custom_features = memnew(LineEdit);
 	custom_features->connect(SceneStringName(text_changed), callable_mp(this, &ProjectExportDialog::_custom_features_changed));
 	feature_vb->add_margin_child(TTRC("Custom (comma-separated):"), custom_features);
+	variant_tags = memnew(LineEdit);
+	variant_tags->set_tooltip_text(TTRC("For each exported file, the first variant found in this order is exported in its place: with \"mobile, low\", \"boss.gd\" is replaced by \"boss.mobile.gd\", or else \"boss.low.gd\".\nA file named after a tag that any preset lists is a variant, and is only exported in place of its base file.\nVariant tags are also feature tags."));
+	variant_tags->connect(SceneStringName(text_changed), callable_mp(this, &ProjectExportDialog::_variant_tags_changed));
+	feature_vb->add_margin_child(TTRC("Variant Tags (comma-separated, in order):"), variant_tags);
 	custom_feature_display = memnew(RichTextLabel);
 	custom_feature_display->set_custom_minimum_size(Size2(1, 75 * EDSCALE));
 	custom_feature_display->set_v_size_flags(Control::SIZE_EXPAND_FILL);

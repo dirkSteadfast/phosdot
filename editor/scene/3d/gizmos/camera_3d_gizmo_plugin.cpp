@@ -149,7 +149,8 @@ void Camera3DGizmoPlugin::redraw(EditorNode3DGizmo *p_gizmo) {
 	Ref<Material> icon = get_material("camera_icon", p_gizmo);
 
 	const Size2i viewport_size = Node3DEditor::get_camera_viewport_size(camera);
-	const real_t viewport_aspect = viewport_size.x > 0 && viewport_size.y > 0 ? viewport_size.aspect() : 1.0;
+	// The shown aspect: the viewport's, in pixels, times the shape of the camera's pixels.
+	const real_t viewport_aspect = (viewport_size.x > 0 && viewport_size.y > 0 ? viewport_size.aspect() : 1.0) * camera->get_pixel_aspect();
 	const Size2 size_factor = viewport_aspect > 1.0 ? Size2(1.0, 1.0 / viewport_aspect) : Size2(viewport_aspect, 1.0);
 
 #define ADD_TRIANGLE(m_a, m_b, m_c) \

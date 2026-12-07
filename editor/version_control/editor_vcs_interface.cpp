@@ -30,6 +30,7 @@
 
 #include "editor_vcs_interface.h"
 
+#include "core/config/project_settings.h"
 #include "core/object/class_db.h"
 #include "editor/editor_node.h"
 
@@ -388,7 +389,7 @@ void EditorVCSInterface::create_vcs_metadata_files(VCSMetadata p_vcs_metadata_ty
 			ERR_FAIL_MSG("Couldn't create .gitignore in project path.");
 		} else {
 			f->store_line("# Godot 4+ specific ignores");
-			f->store_line(".godot/");
+			f->store_line("." + ProjectSettings::PROJECT_DATA_DIR_NAME_SUFFIX + "/");
 			f->store_line("/android/");
 		}
 		f = FileAccess::open(p_dir.path_join(".gitattributes"), FileAccess::WRITE);

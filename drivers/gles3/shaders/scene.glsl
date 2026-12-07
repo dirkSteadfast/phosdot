@@ -2367,6 +2367,9 @@ void main() {
 		model_normal_matrix = mat3(model_matrix);
 	}
 
+#ifdef DITHER_USED
+	bool retro_dither = true; // Written by shaders that use RETRO_DITHER; retro rendering isn't supported by this renderer yet.
+#endif
 	{
 #CODE : FRAGMENT
 	}

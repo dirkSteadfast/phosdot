@@ -169,8 +169,11 @@ void ShaderGLES3::_build_variant_code(StringBuilder &builder, uint32_t p_variant
 	if (RasterizerUtilGLES3::is_gles_over_gl()) {
 		builder.append("#version 330\n");
 		builder.append("#define USE_GLES_OVER_GL\n");
+		builder.append("#define NOPERSPECTIVE_QUALIFIER noperspective\n");
 	} else {
 		builder.append("#version 300 es\n");
+		// GLSL ES 3.0 has no noperspective, so such varyings are interpolated with perspective correction.
+		builder.append("#define NOPERSPECTIVE_QUALIFIER\n");
 	}
 
 	if (GLES3::Config::get_singleton()->polyfill_half2float) {

@@ -129,7 +129,8 @@ private:
 
 	void _export_find_resources(EditorFileSystemDirectory *p_dir, HashSet<String> &p_paths);
 	void _export_find_customized_resources(const Ref<EditorExportPreset> &p_preset, EditorFileSystemDirectory *p_dir, EditorExportPreset::FileExportMode p_mode, HashSet<String> &p_paths);
-	void _export_find_dependencies(const String &p_path, HashSet<String> &p_paths);
+	void _export_find_dependencies(const String &p_path, HashSet<String> &p_paths, const Vector<String> &p_variant_tags = Vector<String>(), HashMap<String, String> *r_variants = nullptr);
+	void _export_find_variants(const Ref<EditorExportPreset> &p_preset, HashSet<String> &r_paths, HashMap<String, String> &r_variants);
 
 	static Error _save_pack_file(const Ref<EditorExportPreset> &p_preset, void *p_userdata, const SaveFileInfo &p_info, const Vector<uint8_t> &p_data);
 	static Error _save_pack_patch_file(const Ref<EditorExportPreset> &p_preset, void *p_userdata, const SaveFileInfo &p_info, const Vector<uint8_t> &p_data);
@@ -238,6 +239,9 @@ protected:
 
 public:
 	static String simplify_path(const String &p_path);
+	static String get_variant_path(const String &p_path, const String &p_tag);
+	static String get_variant_base_path(const String &p_path, const HashSet<String> &p_tags);
+	static String find_variant(const String &p_path, const Vector<String> &p_tags);
 	static Variant get_project_setting(const Ref<EditorExportPreset> &p_preset, const StringName &p_name);
 	virtual void get_preset_features(const Ref<EditorExportPreset> &p_preset, List<String> *r_features) const = 0;
 

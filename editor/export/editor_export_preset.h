@@ -91,6 +91,7 @@ private:
 	bool options_search_active = false;
 
 	String custom_features;
+	String variant_tags;
 
 	String enc_in_filters_str;
 	String enc_ex_filters_str;
@@ -190,6 +191,10 @@ public:
 
 	void set_custom_features(const String &p_custom_features);
 	String get_custom_features() const;
+
+	void set_variant_tags(const String &p_variant_tags);
+	String get_variant_tags() const;
+	Vector<String> get_variant_tag_list() const;
 
 	void set_export_path(const String &p_path);
 	String get_export_path() const;

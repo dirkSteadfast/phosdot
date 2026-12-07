@@ -331,6 +331,15 @@ private:
 	float mesh_lod_threshold = 1.0;
 	bool use_occlusion_culling = false;
 
+	// Retro rendering (rendering/retro_rendering/enabled).
+	bool retro_vertex_snap = false;
+	bool retro_affine_texture_mapping = false;
+	int retro_color_depth = 0;
+	bool retro_dither = false;
+	Vector2i retro_resolution;
+	PackedFloat32Array retro_dither_matrix;
+	void _update_retro_rendering();
+
 	Ref<ViewportTexture> default_texture;
 	HashSet<ViewportTexture *> viewport_textures;
 
@@ -626,6 +635,19 @@ public:
 
 	void set_use_occlusion_culling(bool p_us_occlusion_culling);
 	bool is_using_occlusion_culling() const;
+
+	void set_retro_vertex_snap(bool p_enable);
+	bool is_retro_vertex_snap_enabled() const;
+	void set_retro_affine_texture_mapping(bool p_enable);
+	bool is_retro_affine_texture_mapping_enabled() const;
+	void set_retro_color_depth(int p_bits);
+	int get_retro_color_depth() const;
+	void set_retro_dither(bool p_enable);
+	bool is_retro_dither_enabled() const;
+	void set_retro_resolution(const Vector2i &p_resolution);
+	Vector2i get_retro_resolution() const;
+	void set_retro_dither_matrix(const PackedFloat32Array &p_matrix);
+	PackedFloat32Array get_retro_dither_matrix() const;
 
 	Vector2 get_camera_coords(const Vector2 &p_viewport_coords) const;
 	Vector2 get_camera_rect_size() const;

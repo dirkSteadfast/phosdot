@@ -845,12 +845,25 @@ void SceneShaderForwardMobile::init(const String p_defines) {
 		actions.render_mode_defines["debug_shadow_splits"] = "#define DEBUG_DRAW_PSSM_SPLITS\n";
 		actions.render_mode_defines["fog_disabled"] = "#define FOG_DISABLED\n";
 
+		// Retro rendering (rendering/retro_rendering/enabled): the built-ins, and the opt-outs per material.
+		actions.renames["PERSPECTIVE_UV"] = "uv_interp_perspective";
+		actions.renames["PERSPECTIVE_COLOR"] = "color_interp_perspective";
+		actions.renames["RETRO_DITHER"] = "retro_dither";
+		actions.usage_defines["PERSPECTIVE_UV"] = "#define UV_USED\n";
+		actions.usage_defines["PERSPECTIVE_COLOR"] = "#define COLOR_USED\n";
+		actions.usage_defines["RETRO_DITHER"] = "#define DITHER_USED\n";
+		actions.render_mode_defines["retro_rendering_disabled"] = "#define RETRO_VERTEX_SNAP_DISABLED\n#define RETRO_AFFINE_DISABLED\n#define RETRO_COLOR_DEPTH_DISABLED\n";
+		actions.render_mode_defines["vertex_snap_disabled"] = "#define RETRO_VERTEX_SNAP_DISABLED\n";
+		actions.render_mode_defines["affine_texture_mapping_disabled"] = "#define RETRO_AFFINE_DISABLED\n";
+		actions.render_mode_defines["color_depth_disabled"] = "#define RETRO_COLOR_DEPTH_DISABLED\n";
+
 		actions.render_mode_defines["specular_occlusion_disabled"] = "#define SPECULAR_OCCLUSION_DISABLED\n";
 
 		actions.base_texture_binding_index = 1;
 		actions.texture_layout_set = RenderForwardMobile::MATERIAL_UNIFORM_SET;
 		actions.base_uniform_string = "material.";
-		actions.base_varying_index = 15;
+		// Retro rendering's affine twins of COLOR, UV and UV2 take locations 15 to 17.
+		actions.base_varying_index = GLOBAL_DEF_RST("rendering/retro_rendering/enabled", false) ? 18 : 15;
 
 		actions.default_filter = ShaderLanguage::FILTER_LINEAR_MIPMAP;
 		actions.default_repeat = ShaderLanguage::REPEAT_ENABLE;

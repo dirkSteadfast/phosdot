@@ -30,6 +30,7 @@
 
 #include "editor_export.h"
 
+#include "core/config/project_settings.h"
 #include "core/io/config_file.h"
 #include "core/object/callable_mp.h"
 #include "editor/settings/editor_settings.h"
@@ -55,6 +56,9 @@ void EditorExport::_save() {
 		config->set_value(section, "platform", preset->get_platform()->get_name());
 		config->set_value(section, "dedicated_server", preset->is_dedicated_server());
 		config->set_value(section, "custom_features", preset->get_custom_features());
+		if (!preset->get_variant_tags().is_empty()) {
+			config->set_value(section, "variant_tags", preset->get_variant_tags());
+		}
 
 		bool save_files = false;
 		switch (preset->get_export_filter()) {
@@ -117,7 +121,7 @@ void EditorExport::_save() {
 	}
 
 	config->save("res://export_presets.cfg");
-	credentials->save("res://.godot/export_credentials.cfg");
+	credentials->save(ProjectSettings::get_singleton()->get_project_data_path().path_join("export_credentials.cfg"));
 }
 
 void EditorExport::save_presets() {
@@ -279,7 +283,7 @@ void EditorExport::load_config() {
 
 	Ref<ConfigFile> credentials;
 	credentials.instantiate();
-	err = credentials->load("res://.godot/export_credentials.cfg");
+	err = credentials->load(ProjectSettings::get_singleton()->get_project_data_path().path_join("export_credentials.cfg"));
 	if (!(err == OK || err == ERR_FILE_NOT_FOUND)) {
 		return;
 	}
@@ -341,6 +345,7 @@ void EditorExport::load_config() {
 		if (config->has_section_key(section, "custom_features")) {
 			preset->set_custom_features(config->get_value(section, "custom_features"));
 		}
+		preset->set_variant_tags(config->get_value(section, "variant_tags", String()));
 
 		String export_filter = config->get_value(section, "export_filter");
 

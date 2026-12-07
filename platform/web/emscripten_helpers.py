@@ -87,12 +87,12 @@ def create_template_zip(env, js, wasm, side):
         }
         subst_dict_sizes = dict(subst_dict)
         subst_dict_sizes["___GODOT_EDITOR_FILESIZES___"] = "${GODOT_WEB_FILESIZES()}"
-        html = env.Substfile(target="#bin/godot${PROGSUFFIX}.html", source=html, SUBST_DICT=subst_dict_sizes)
+        html = env.Substfile(target="#bin/phosdot${PROGSUFFIX}.html", source=html, SUBST_DICT=subst_dict_sizes)
         env.Depends(html, wasm)
         in_files.append(html)
         out_files.append(zip_dir.File(binary_name + ".html"))
         iframe = env.Textfile(
-            target="#bin/godot${PROGSUFFIX}.iframe.html",
+            target="#bin/phosdot${PROGSUFFIX}.iframe.html",
             source='<!DOCTYPE html>\n<html lang="en"><head><title></title></head></html>',
         )
         in_files.append(iframe)
@@ -104,7 +104,7 @@ def create_template_zip(env, js, wasm, side):
         out_files.append(zip_dir.File("favicon.png"))
         # PWA
         service_worker = env.Substfile(
-            target="#bin/godot${PROGSUFFIX}.service.worker.js",
+            target="#bin/phosdot${PROGSUFFIX}.service.worker.js",
             source=service_worker,
             SUBST_DICT=subst_dict,
         )
@@ -130,7 +130,7 @@ def create_template_zip(env, js, wasm, side):
     zip_files = env.NoCache(env.InstallAs(out_files, in_files))
     env.NoCache(
         env.Zip(
-            "#bin/godot",
+            "#bin/phosdot",
             zip_files,
             ZIPROOT=zip_dir,
             ZIPSUFFIX="${PROGSUFFIX}${ZIPSUFFIX}",

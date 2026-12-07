@@ -671,16 +671,26 @@ void EditorExportPlatform::_export_find_customized_resources(const Ref<EditorExp
 	}
 }
 
-void EditorExportPlatform::_export_find_dependencies(const String &p_path, HashSet<String> &p_paths) {
+void EditorExportPlatform::_export_find_dependencies(const String &p_path, HashSet<String> &p_paths, const Vector<String> &p_variant_tags, HashMap<String, String> *r_variants) {
 	if (p_paths.has(p_path)) {
 		return;
 	}
 
 	p_paths.insert(p_path);
 
+	// With variant tags, a file with a variant brings the variant's dependencies instead of its own (see _export_find_variants()).
+	String deps_of = p_path;
+	if (r_variants) {
+		const String variant = find_variant(p_path, p_variant_tags);
+		if (!variant.is_empty()) {
+			(*r_variants)[p_path] = variant;
+			deps_of = variant;
+		}
+	}
+
 	EditorFileSystemDirectory *dir;
 	int file_idx;
-	dir = EditorFileSystem::get_singleton()->find_file(p_path, &file_idx);
+	dir = EditorFileSystem::get_singleton()->find_file(deps_of, &file_idx);
 	if (!dir) {
 		return;
 	}
@@ -688,7 +698,84 @@ void EditorExportPlatform::_export_find_dependencies(const String &p_path, HashS
 	Vector<String> deps = dir->get_file_deps(file_idx);
 
 	for (int i = 0; i < deps.size(); i++) {
-		_export_find_dependencies(deps[i], p_paths);
+		_export_find_dependencies(deps[i], p_paths, p_variant_tags, r_variants);
+	}
+}
+
+String EditorExportPlatform::get_variant_path(const String &p_path, const String &p_tag) {
+	// "res://boss.gd" and "low" make "res://boss.low.gd".
+	const String extension = p_path.get_extension();
+	if (extension.is_empty()) {
+		return String();
+	}
+	return p_path.get_basename() + "." + p_tag + "." + extension;
+}
+
+String EditorExportPlatform::get_variant_base_path(const String &p_path, const HashSet<String> &p_tags) {
+	// "res://boss.low.gd" is a variant of "res://boss.gd" if "low" is one of the tags. Whether the base file exists isn't checked.
+	const String extension = p_path.get_extension();
+	const String stem = p_path.get_basename();
+	const String tag = stem.get_extension();
+	if (extension.is_empty() || tag.is_empty() || !p_tags.has(tag) || stem.get_basename().get_file().is_empty()) {
+		return String();
+	}
+	return stem.get_basename() + "." + extension;
+}
+
+String EditorExportPlatform::find_variant(const String &p_path, const Vector<String> &p_tags) {
+	// The first of the tags, in order, whose variant of the file exists.
+	for (const String &tag : p_tags) {
+		const String variant = get_variant_path(p_path, tag);
+		if (!variant.is_empty() && FileAccess::exists(variant)) {
+			return variant;
+		}
+	}
+	return String();
+}
+
+void EditorExportPlatform::_export_find_variants(const Ref<EditorExportPreset> &p_preset, HashSet<String> &r_paths, HashMap<String, String> &r_variants) {
+	// A file "name.TAG.ext" beside "name.ext" is a variant of it when any preset lists TAG in its variant tags. Such files never
+	// export under their own name: a preset whose variant tags reach one exports it in place of its base file, which the game then
+	// loads through a .remap file, so nothing that refers to the base file needs to change.
+	HashSet<String> all_tags;
+	for (int i = 0; i < EditorExport::get_singleton()->get_export_preset_count(); i++) {
+		for (const String &tag : EditorExport::get_singleton()->get_export_preset(i)->get_variant_tag_list()) {
+			all_tags.insert(tag);
+		}
+	}
+	const Vector<String> preset_tags = p_preset->get_variant_tag_list();
+	for (const String &tag : preset_tags) {
+		all_tags.insert(tag);
+	}
+	if (all_tags.is_empty()) {
+		return;
+	}
+
+	auto is_variant = [&](const String &p_path) {
+		const String base = get_variant_base_path(p_path, all_tags);
+		return !base.is_empty() && FileAccess::exists(base);
+	};
+
+	// Exports of selected files found the variants while finding dependencies; the others find them here.
+	if (!preset_tags.is_empty()) {
+		for (const String &path : r_paths) {
+			if (!r_variants.has(path) && !is_variant(path)) {
+				const String variant = find_variant(path, preset_tags);
+				if (!variant.is_empty()) {
+					r_variants[path] = variant;
+				}
+			}
+		}
+	}
+
+	LocalVector<String> variant_files;
+	for (const String &path : r_paths) {
+		if (is_variant(path)) {
+			variant_files.push_back(path);
+		}
+	}
+	for (const String &path : variant_files) {
+		r_paths.erase(path);
 	}
 }
 
@@ -794,6 +881,9 @@ HashSet<String> EditorExportPlatform::get_features(const Ref<EditorExportPreset>
 				result.insert(f);
 			}
 		}
+	}
+	for (const String &tag : p_preset->get_variant_tag_list()) {
+		result.insert(tag);
 	}
 
 	return result;
@@ -1306,6 +1396,8 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 	//figure out paths of files that will be exported
 	HashSet<String> paths;
 	Vector<String> path_remaps;
+	// Files with a variant for this preset's variant tags, mapped to that variant.
+	HashMap<String, String> variants;
 
 	if (p_preset->get_export_filter() == EditorExportPreset::EXPORT_ALL_RESOURCES) {
 		//find stuff
@@ -1320,6 +1412,7 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 		_export_find_customized_resources(p_preset, EditorFileSystem::get_singleton()->get_filesystem(), p_preset->get_file_export_mode("res://"), paths);
 	} else {
 		bool scenes_only = p_preset->get_export_filter() == EditorExportPreset::EXPORT_SELECTED_SCENES;
+		const Vector<String> variant_tags = p_preset->get_variant_tag_list();
 
 		Vector<String> files = p_preset->get_files_to_export();
 		for (int i = 0; i < files.size(); i++) {
@@ -1327,7 +1420,7 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 				continue;
 			}
 
-			_export_find_dependencies(files[i], paths);
+			_export_find_dependencies(files[i], paths, variant_tags, &variants);
 		}
 
 		// Add autoload resources and their dependencies
@@ -1345,7 +1438,7 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 				autoload_path = autoload_path.substr(1);
 			}
 
-			_export_find_dependencies(ResourceUID::ensure_path(autoload_path), paths);
+			_export_find_dependencies(ResourceUID::ensure_path(autoload_path), paths, variant_tags, &variants);
 		}
 	}
 
@@ -1358,6 +1451,8 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 
 	// Ignore import files, since these are automatically added to the jar later with the resources
 	_edit_filter_list(paths, String("*.import"), true);
+
+	_export_find_variants(p_preset, paths, variants);
 
 	EditorExportSaveProxy save_proxy(p_save_func, p_remove_func != nullptr);
 
@@ -1477,7 +1572,11 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 	// We initialize index to -1 to allow us to increment the index at the beginning of the loop instead.
 	save_info.file_index = save_info.file_count > 0 ? -1 : 0;
 
-	for (const String &path : paths) {
+	for (const String &listed_path : paths) {
+		// A file with a variant is exported as the variant; a .remap file sends its own path there (see below).
+		const String *variant = variants.getptr(listed_path);
+		const String &path = variant ? *variant : listed_path;
+
 		save_info.source_path = path;
 		save_info.file_index++;
 
@@ -1738,8 +1837,28 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 			}
 		}
 	}
+	custom_list.append_array(p_preset->get_variant_tag_list());
 	for (int i = 0; i < export_plugins.size(); i++) {
 		custom_list.append_array(export_plugins[i]->_get_export_features(Ref<EditorExportPlatform>(this), p_debug));
+	}
+
+	for (const KeyValue<String, String> &E : variants) {
+		if (!paths.has(E.key)) {
+			continue; // Left out by the preset's filters after its variant was found.
+		}
+		// If the variant was itself converted on export (a scene made binary, a script compiled), point straight at the result:
+		// a .remap file isn't followed twice. The variant's own .remap isn't needed, since nothing loads it by its own name.
+		String to = E.value;
+		for (int i = 0; i < path_remaps.size(); i += 2) {
+			if (path_remaps[i] == to) {
+				to = path_remaps[i + 1];
+				path_remaps.remove_at(i + 1);
+				path_remaps.remove_at(i);
+				break;
+			}
+		}
+		path_remaps.push_back(E.key);
+		path_remaps.push_back(to);
 	}
 
 	if (path_remaps.size()) {
@@ -1815,7 +1934,7 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
 	DirAccess::remove_file_or_error(engine_cfb);
 
 	save_info.path = "res://" + config_file;
-	save_info.source_path = "res://project.godot";
+	save_info.source_path = "res://" + ProjectSettings::PROJECT_FILE_NAME;
 	err = save_proxy.save_file(p_preset, p_udata, save_info, data);
 	if (err != OK) {
 		return err;

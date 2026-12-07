@@ -1285,6 +1285,13 @@ MaterialStorage::MaterialStorage() {
 		actions.renames["STREAMING_LOD"] = "streaming_lod";
 		actions.renames["UV2"] = "uv2_interp";
 		actions.renames["COLOR"] = "color_interp";
+		// Retro rendering isn't supported by this renderer yet: its built-ins are accepted and change nothing.
+		if (GLOBAL_DEF_RST("rendering/retro_rendering/enabled", false)) {
+			WARN_PRINT("Retro rendering (rendering/retro_rendering/enabled) isn't supported by the Compatibility renderer yet: the viewports' retro rendering settings do nothing.");
+		}
+		actions.renames["PERSPECTIVE_UV"] = "uv_interp";
+		actions.renames["PERSPECTIVE_COLOR"] = "color_interp";
+		actions.renames["RETRO_DITHER"] = "retro_dither";
 		actions.renames["POINT_SIZE"] = "point_size";
 		actions.renames["INSTANCE_ID"] = "gl_InstanceID";
 		actions.renames["VERTEX_ID"] = "gl_VertexID";
@@ -1396,6 +1403,9 @@ MaterialStorage::MaterialStorage() {
 		actions.usage_defines["NORMAL_MAP_DEPTH"] = "@NORMAL_MAP";
 		actions.usage_defines["BENT_NORMAL_MAP"] = "#define BENT_NORMAL_MAP_USED\n";
 		actions.usage_defines["COLOR"] = "#define COLOR_USED\n";
+		actions.usage_defines["PERSPECTIVE_UV"] = "#define UV_USED\n";
+		actions.usage_defines["PERSPECTIVE_COLOR"] = "#define COLOR_USED\n";
+		actions.usage_defines["RETRO_DITHER"] = "#define DITHER_USED\n";
 		actions.usage_defines["INSTANCE_CUSTOM"] = "#define ENABLE_INSTANCE_CUSTOM\n";
 		actions.usage_defines["POSITION"] = "#define OVERRIDE_POSITION\n";
 		actions.usage_defines["LIGHT_VERTEX"] = "#define LIGHT_VERTEX_USED\n";

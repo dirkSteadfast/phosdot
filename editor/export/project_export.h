@@ -126,6 +126,7 @@ class ProjectExportDialog : public ConfirmationDialog {
 	Button *patch_add_btn = nullptr;
 
 	LineEdit *custom_features = nullptr;
+	LineEdit *variant_tags = nullptr;
 	RichTextLabel *custom_feature_display = nullptr;
 
 	LineEdit *script_key = nullptr;
@@ -218,6 +219,7 @@ class ProjectExportDialog : public ConfirmationDialog {
 
 	void _update_feature_list();
 	void _custom_features_changed(const String &p_text);
+	void _variant_tags_changed(const String &p_text);
 
 	bool updating_script_key = false;
 	bool updating_enc_filters = false;

@@ -52,7 +52,7 @@ void XRCamera3D::_validate_property(PropertyInfo &p_property) const {
 		return;
 	}
 	// Hide properties that are managed by XRInterface or otherwise not applicable for XRCamera3D.
-	if (p_property.name == "fov" || p_property.name == "projection" || p_property.name == "size" || p_property.name == "frustum_offset" || p_property.name == "keep_aspect") {
+	if (p_property.name == "fov" || p_property.name == "projection" || p_property.name == "size" || p_property.name == "frustum_offset" || p_property.name == "keep_aspect" || p_property.name == "pixel_aspect") {
 		p_property.usage = PROPERTY_USAGE_NO_EDITOR;
 	} else if (p_property.name == "tracker") {
 		// Set to our default head tracker.

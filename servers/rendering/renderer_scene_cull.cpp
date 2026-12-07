@@ -178,6 +178,13 @@ void RendererSceneCull::camera_set_use_vertical_aspect(RID p_camera, bool p_enab
 	camera->vaspect = p_enable;
 }
 
+void RendererSceneCull::camera_set_pixel_aspect(RID p_camera, float p_pixel_aspect) {
+	Camera *camera = camera_owner.get_or_null(p_camera);
+	ERR_FAIL_NULL(camera);
+	ERR_FAIL_COND(p_pixel_aspect <= 0.0f);
+	camera->pixel_aspect = p_pixel_aspect;
+}
+
 bool RendererSceneCull::is_camera(RID p_camera) const {
 	return camera_owner.owns(p_camera);
 }
@@ -2737,13 +2744,15 @@ void RendererSceneCull::render_camera(const Ref<RenderSceneBuffers> &p_render_bu
 	Transform3D transform = camera->transform;
 	bool vaspect = camera->vaspect;
 	bool is_orthogonal = false;
+	// The shown aspect: the viewport's, in pixels, times the shape of one pixel (XR projections are the headset's own).
+	const float aspect = p_viewport_size.width / (float)p_viewport_size.height * camera->pixel_aspect;
 
 	switch (camera->type) {
 		case Camera::ORTHOGONAL: {
 			Projection projection;
 			projection.set_orthogonal(
 					camera->size,
-					p_viewport_size.width / (float)p_viewport_size.height,
+					aspect,
 					camera->znear,
 					camera->zfar,
 					camera->vaspect);
@@ -2758,7 +2767,7 @@ void RendererSceneCull::render_camera(const Ref<RenderSceneBuffers> &p_render_bu
 			Projection projection;
 			projection.set_perspective(
 					camera->fov,
-					p_viewport_size.width / (float)p_viewport_size.height,
+					aspect,
 					camera->znear,
 					camera->zfar,
 					camera->vaspect);
@@ -2772,7 +2781,7 @@ void RendererSceneCull::render_camera(const Ref<RenderSceneBuffers> &p_render_bu
 			Projection projection;
 			projection.set_frustum(
 					camera->size,
-					p_viewport_size.width / (float)p_viewport_size.height,
+					aspect,
 					camera->offset,
 					camera->znear,
 					camera->zfar,

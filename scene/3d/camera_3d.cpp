@@ -284,17 +284,19 @@ Transform3D Camera3D::get_camera_transform() const {
 
 Projection Camera3D::_get_camera_projection(real_t p_near) const {
 	Size2 viewport_size = get_viewport()->get_visible_rect().size;
+	// The shown aspect: the viewport's, in pixels, times the shape of one pixel (as the renderer has it).
+	const real_t aspect = viewport_size.aspect() * pixel_aspect;
 	Projection cm;
 
 	switch (mode) {
 		case PROJECTION_PERSPECTIVE: {
-			cm.set_perspective(fov, viewport_size.aspect(), p_near, _far, keep_aspect == KEEP_WIDTH);
+			cm.set_perspective(fov, aspect, p_near, _far, keep_aspect == KEEP_WIDTH);
 		} break;
 		case PROJECTION_ORTHOGONAL: {
-			cm.set_orthogonal(size, viewport_size.aspect(), p_near, _far, keep_aspect == KEEP_WIDTH);
+			cm.set_orthogonal(size, aspect, p_near, _far, keep_aspect == KEEP_WIDTH);
 		} break;
 		case PROJECTION_FRUSTUM: {
-			cm.set_frustum(size, viewport_size.aspect(), frustum_offset, p_near, _far);
+			cm.set_frustum(size, aspect, frustum_offset, p_near, _far);
 		} break;
 	}
 
@@ -440,11 +442,12 @@ Vector3 Camera3D::project_ray_origin(const Point2 &p_pos) const {
 	if (mode == PROJECTION_ORTHOGONAL) {
 		Vector2 pos = cpos / viewport_size;
 		real_t vsize, hsize;
+		const real_t aspect = viewport_size.aspect() * pixel_aspect;
 		if (keep_aspect == KEEP_WIDTH) {
-			vsize = size / viewport_size.aspect();
+			vsize = size / aspect;
 			hsize = size;
 		} else {
-			hsize = size * viewport_size.aspect();
+			hsize = size * aspect;
 			vsize = size;
 		}
 
@@ -666,6 +669,20 @@ Camera3D::KeepAspect Camera3D::get_keep_aspect_mode() const {
 	return keep_aspect;
 }
 
+void Camera3D::set_pixel_aspect(real_t p_pixel_aspect) {
+	ERR_FAIL_COND_MSG(p_pixel_aspect <= CMP_EPSILON, "The pixel aspect must be greater than zero.");
+	if (pixel_aspect == p_pixel_aspect) {
+		return;
+	}
+	pixel_aspect = p_pixel_aspect;
+	RenderingServer::get_singleton()->camera_set_pixel_aspect(camera, pixel_aspect);
+	update_gizmos();
+}
+
+real_t Camera3D::get_pixel_aspect() const {
+	return pixel_aspect;
+}
+
 void Camera3D::set_doppler_tracking(DopplerTracking p_tracking) {
 	if (doppler_tracking == p_tracking) {
 		return;
@@ -727,6 +744,8 @@ void Camera3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_compositor"), &Camera3D::get_compositor);
 	ClassDB::bind_method(D_METHOD("set_keep_aspect_mode", "mode"), &Camera3D::set_keep_aspect_mode);
 	ClassDB::bind_method(D_METHOD("get_keep_aspect_mode"), &Camera3D::get_keep_aspect_mode);
+	ClassDB::bind_method(D_METHOD("set_pixel_aspect", "pixel_aspect"), &Camera3D::set_pixel_aspect);
+	ClassDB::bind_method(D_METHOD("get_pixel_aspect"), &Camera3D::get_pixel_aspect);
 	ClassDB::bind_method(D_METHOD("set_doppler_tracking", "mode"), &Camera3D::set_doppler_tracking);
 	ClassDB::bind_method(D_METHOD("get_doppler_tracking"), &Camera3D::get_doppler_tracking);
 	ClassDB::bind_method(D_METHOD("get_frustum"), &Camera3D::_get_frustum);
@@ -742,6 +761,7 @@ void Camera3D::_bind_methods() {
 	//ClassDB::bind_method(D_METHOD("_camera_make_current"),&Camera::_camera_make_current );
 
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "keep_aspect", PROPERTY_HINT_ENUM, "Keep Width,Keep Height"), "set_keep_aspect_mode", "get_keep_aspect_mode");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "pixel_aspect", PROPERTY_HINT_RANGE, "0.1,10,0.0001,or_greater"), "set_pixel_aspect", "get_pixel_aspect");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "cull_mask", PROPERTY_HINT_LAYERS_3D_RENDER), "set_cull_mask", "get_cull_mask");
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "environment", PROPERTY_HINT_RESOURCE_TYPE, Environment::get_class_static()), "set_environment", "get_environment");
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "attributes", PROPERTY_HINT_RESOURCE_TYPE, "CameraAttributesPractical,CameraAttributesPhysical"), "set_attributes", "get_attributes");

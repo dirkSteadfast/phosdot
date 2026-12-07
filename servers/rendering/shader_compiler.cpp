@@ -132,6 +132,9 @@ static String _interpstr(SL::DataInterpolation p_interp) {
 			return "";
 		case SL::INTERPOLATION_DEFAULT:
 			return "";
+		case SL::INTERPOLATION_NOPERSPECTIVE:
+			// The Compatibility renderer defines NOPERSPECTIVE_QUALIFIER as noperspective where its GLSL version has it.
+			return RS::get_singleton()->is_low_end() ? "NOPERSPECTIVE_QUALIFIER " : "noperspective ";
 	}
 	return "";
 }

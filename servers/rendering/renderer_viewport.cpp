@@ -308,6 +308,7 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
 			rb_config.set_use_debanding(p_viewport->use_debanding);
 
 			p_viewport->render_buffers->configure(&rb_config);
+			p_viewport->render_buffers->set_retro_rendering(p_viewport->retro_rendering);
 		}
 	}
 }
@@ -1091,6 +1092,27 @@ void RendererViewport::viewport_set_fsr_sharpness(RID p_viewport, float p_sharpn
 
 	viewport->fsr_sharpness = p_sharpness;
 	_configure_3d_render_buffers(viewport);
+}
+
+void RendererViewport::viewport_set_retro_rendering(RID p_viewport, bool p_vertex_snap, bool p_affine_texture_mapping, int p_color_depth, bool p_dither, const Vector2i &p_resolution, const PackedFloat32Array &p_dither_matrix) {
+	Viewport *viewport = viewport_owner.get_or_null(p_viewport);
+	ERR_FAIL_NULL(viewport);
+	ERR_FAIL_COND_MSG(p_color_depth < 0 || p_color_depth > 8, "The retro rendering color depth must be from 0 (off) to 8 bits.");
+	ERR_FAIL_COND_MSG(p_dither_matrix.size() != 16, "The retro rendering dither matrix must have 16 values (4 rows of 4).");
+
+	RenderSceneBuffers::RetroRendering &retro = viewport->retro_rendering;
+	retro.vertex_snap = p_vertex_snap;
+	retro.affine_texture_mapping = p_affine_texture_mapping;
+	retro.color_depth = p_color_depth;
+	retro.dither = p_dither;
+	retro.resolution = Size2i(MAX(p_resolution.x, 0), MAX(p_resolution.y, 0));
+	for (int i = 0; i < 16; i++) {
+		retro.dither_matrix[i] = p_dither_matrix[i];
+	}
+	// Read by each frame's scene data: no buffers are recreated, so it takes effect from the next frame.
+	if (viewport->render_buffers.is_valid()) {
+		viewport->render_buffers->set_retro_rendering(retro);
+	}
 }
 
 void RendererViewport::viewport_set_texture_mipmap_bias(RID p_viewport, float p_mipmap_bias) {

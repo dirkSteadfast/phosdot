@@ -76,6 +76,9 @@ public:
 	float emissive_exposure_normalization = 0.0;
 	bool shadow_pass = false;
 
+	// Retro rendering: copied from the viewport's render buffers (all off for reflection probes and other renders).
+	RenderSceneBuffers::RetroRendering retro_rendering;
+
 	Size2 shadow_atlas_pixel_size;
 	Size2 directional_shadow_pixel_size;
 
@@ -112,6 +115,10 @@ private:
 		SCENE_DATA_FLAGS_USE_UV2_MATERIAL = 1 << 6,
 		SCENE_DATA_FLAGS_USE_PANCAKE_SHADOWS = 1 << 7,
 		SCENE_DATA_FLAGS_IN_SHADOW_PASS = 1 << 8, // Only used by Forward+ renderer.
+		SCENE_DATA_FLAGS_RETRO_VERTEX_SNAP = 1 << 9,
+		SCENE_DATA_FLAGS_RETRO_AFFINE = 1 << 10,
+		SCENE_DATA_FLAGS_RETRO_COLOR_DEPTH = 1 << 11,
+		SCENE_DATA_FLAGS_RETRO_DITHER = 1 << 12,
 		SCENE_DATA_FLAGS_MAX
 	};
 
@@ -185,6 +192,11 @@ private:
 		float IBL_exposure_normalization; // Adjusts for baked exposure.
 		uint32_t camera_visible_layers;
 		float pass_alpha_multiplier;
+
+		float retro_resolution[2]; // The grid in cells across the viewport.
+		float retro_color_levels; // The colour cut's highest level, 2^bits - 1.
+		float retro_pad;
+		float retro_dither_matrix[16]; // Offsets in levels, 4 rows of 4.
 	};
 
 	struct UBODATA {

@@ -1034,6 +1034,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	// decrease performance if this is enabled.
 	GLOBAL_DEF_RST("application/run/flush_stdout_on_print", false);
 	GLOBAL_DEF_RST("application/run/flush_stdout_on_print.debug", true);
+	GLOBAL_DEF_RST("application/run/command_line_belongs_to_game", false);
 
 	MAIN_PRINT("Main: Parse CMDLine");
 
@@ -1117,6 +1118,22 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	// Exit error code used in the `goto error` conditions.
 	// It's returned as the program exit code. ERR_HELP is special cased and handled as success (0).
 	Error exit_err = ERR_INVALID_PARAMETER;
+
+	// application/run/command_line_belongs_to_game: an exported desktop game, whose project can't be chosen on the
+	// command line, loads its project settings before reading the command line, so that the setting can give the game
+	// all of it, as if it all came after "--".
+	bool project_loaded_early = false;
+#if !defined(TOOLS_ENABLED) && !defined(OVERRIDE_PATH_ENABLED) && !defined(LIBGODOT_ENABLED) && (defined(WINDOWS_ENABLED) || defined(LINUXBSD_ENABLED) || defined(MACOS_ENABLED))
+	bool launched_by_editor = false;
+#ifdef DEBUG_ENABLED
+	// Started by the editor to debug it or to use its file system: the engine reads the command line as usual.
+	launched_by_editor = args.find("--remote-debug") != nullptr || args.find("--remote-fs") != nullptr;
+#endif
+	if (!launched_by_editor && globals->setup(project_path, main_pack, false, false) == OK) {
+		project_loaded_early = true;
+		adding_user_args = GLOBAL_GET("application/run/command_line_belongs_to_game");
+	}
+#endif
 
 	I = args.front();
 	while (I) {
@@ -1762,7 +1779,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 				OS::get_singleton()->print("Missing number of iterations, aborting.\n");
 				goto error;
 			}
-		} else if (arg.ends_with("project.godot")) {
+		} else if (arg.ends_with(ProjectSettings::PROJECT_FILE_NAME)) {
 #if defined(OVERRIDE_PATH_ENABLED)
 			String path;
 			String file = arg;
@@ -2088,7 +2105,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 #endif // DEBUG_ENABLED
 
 	OS::get_singleton()->_in_editor = editor;
-	if (globals->setup(project_path, main_pack, false, editor) == OK) {
+	if (project_loaded_early || globals->setup(project_path, main_pack, false, editor) == OK) {
 #ifdef TOOLS_ENABLED
 		found_project = true;
 #endif
@@ -2103,7 +2120,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 
 		if (FileAccess::exists(old_cwd.path_join(exec_basename + ".pck"))) {
 			error_msg += "\"" + exec_basename + ".pck\" was found in the current working directory. To be able to load a project from the CWD, use the `disable_path_overrides=no` SCons option when compiling Godot.\n";
-		} else if (FileAccess::exists(old_cwd.path_join("project.godot"))) {
+		} else if (FileAccess::exists(old_cwd.path_join(ProjectSettings::PROJECT_FILE_NAME))) {
 			error_msg += "\"project.godot\" was found in the current working directory. To be able to load a project from the CWD, use the `disable_path_overrides=no` SCons option when compiling Godot.\n";
 		} else {
 			error_msg += "If you've renamed the executable, the associated .pck file should also be renamed to match the executable's name (without the extension).\n";
@@ -2120,7 +2137,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	}
 
 	if (clear_shader_cache && !project_path.is_empty()) {
-		const String cache_path = project_path.path_join(".godot").path_join("shader_cache");
+		const String cache_path = project_path.path_join("." + ProjectSettings::PROJECT_DATA_DIR_NAME_SUFFIX).path_join("shader_cache");
 		if (DirAccess::dir_exists_absolute(cache_path)) {
 			OS::get_singleton()->move_to_trash(cache_path);
 		}

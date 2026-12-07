@@ -372,6 +372,10 @@
 		<member name="application/config/windows_native_icon" type="String" setter="" getter="" default="&quot;&quot;">
 			Icon set in [code].ico[/code] format used on Windows to set the game's icon. This is done automatically on start by calling [method DisplayServer.set_native_icon].
 		</member>
+		<member name="application/run/command_line_belongs_to_game" type="bool" setter="" getter="" default="false">
+			If [code]true[/code], an exported project gets its whole command line, as if it all came after [code]--[/code]: none of it is read as the engine's options (such as [code]--fullscreen[/code] or [code]--debug[/code]), and [method OS.get_cmdline_user_args] returns all of it. Use it for a project with command line options of its own, so that one sharing a name with an engine option isn't taken by the engine (a release build stops on [code]--debug[/code], for example). It can be set for some builds only with a feature tag, such as [code]application/run/command_line_belongs_to_game.release[/code].
+			[b]Note:[/b] Only applies to projects exported for Windows, macOS and Linux, with export templates built with [code]disable_path_overrides=yes[/code] (the default). It has no effect in the editor or when running the project from the editor. A debug build started by the editor for remote debugging or with its file system ([code]--remote-debug[/code] or [code]--remote-fs[/code] on its command line) reads its command line as usual.
+		</member>
 		<member name="application/run/delta_smoothing" type="bool" setter="" getter="" default="true">
 			Time samples for frame deltas are subject to random variation introduced by the platform, even when frames are displayed at regular intervals thanks to V-Sync. This can lead to jitter. Delta smoothing can often give a better result by filtering the input deltas to correct for minor fluctuations from the refresh rate.
 			[b]Note:[/b] Delta smoothing is only attempted when [member display/window/vsync/vsync_mode] is set to [code]enabled[/code], as it does not work well without V-Sync.
@@ -3460,6 +3464,9 @@
 			A larger number is more efficient up to a limit, after that it will only waste RAM (maximum efficiency is achieved when there is no more than 1 pool per frame). A small number could end up with one pool per descriptor, which negatively impacts performance.
 			[b]Note:[/b] Changing this property requires a restart to take effect.
 		</member>
+		<member name="rendering/retro_rendering/enabled" type="bool" setter="" getter="" default="false">
+			If [code]true[/code], retro rendering is compiled into the 3D scene shaders of the Forward+ and Mobile renderers, so that each viewport's [code]retro_*[/code] properties (see [member Viewport.retro_vertex_snap]) can apply vertex snapping, affine texture mapping, a reduced color depth and ordered dithering to every 3D material. Once compiled in, those properties can be changed at any time without recompiling a shader. If [code]false[/code], the shaders are as without the feature, at no cost, and the properties have no effect. Not supported by the Compatibility renderer yet.
+		</member>
 		<member name="rendering/scaling_3d/fsr_sharpness" type="float" setter="" getter="" default="0.2">
 			Determines how sharp the upscaled image will be when using the FSR upscaling mode. Sharpness halves with every whole number. Values go from 0.0 (sharpest) to 2.0. Values above 2.0 won't make a visible difference.
 		</member>
@@ -3516,6 +3523,12 @@
 		</member>
 		<member name="rendering/textures/decals/filter" type="int" setter="" getter="" default="3" keywords="nearest, linear, anisotropic">
 			The filtering quality to use for [Decal] nodes. When using one of the anisotropic filtering modes, the anisotropic filtering level is controlled by [member rendering/textures/default_filters/anisotropic_filtering_level].
+		</member>
+		<member name="rendering/textures/default_3d_texture_filter" type="int" setter="" getter="" default="3" keywords="nearest, linear, pixel art">
+			The texture filter used by every [BaseMaterial3D] whose [member BaseMaterial3D.texture_filter] is left at its default, [constant BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS]. This includes the materials of [Sprite3D], [AnimatedSprite3D] and [Label3D]. It is the 3D counterpart of [member rendering/textures/canvas_textures/default_texture_filter].
+			By default, this is also [constant BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS], so nothing changes unless a project sets it. A project with low-resolution textures can choose Nearest here instead of setting [member BaseMaterial3D.texture_filter] on every material.
+			[b]Note:[/b] A material that should keep Linear Mipmap filtering in such a project must be converted to a [ShaderMaterial], or use a [ShaderMaterial] with its own sampler hints.
+			[b]Note:[/b] This setting is read when the engine starts, so changing it requires a restart.
 		</member>
 		<member name="rendering/textures/default_filters/anisotropic_filtering_level" type="int" setter="" getter="" default="2">
 			Sets the maximum number of samples to take when using anisotropic filtering on textures (as a power of two). A higher sample count will result in sharper textures at oblique angles, but is more expensive to compute. A value of [code]0[/code] forcibly disables anisotropic filtering, even on materials where it is enabled.

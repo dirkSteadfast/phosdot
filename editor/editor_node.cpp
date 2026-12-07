@@ -1091,7 +1091,7 @@ void EditorNode::_notification(int p_what) {
 			// Also use this opportunity to ensure default settings are applied to new projects created from the command line
 			// using `touch project.godot`.
 			if (!cmdline_mode) {
-				const String project_settings_path = ProjectSettings::get_singleton()->get_resource_path().path_join("project.godot");
+				const String project_settings_path = ProjectSettings::get_singleton()->get_resource_path().path_join(ProjectSettings::PROJECT_FILE_NAME);
 				// Check the file's size in bytes as an optimization. If it's under 10 bytes, the file is assumed to be empty.
 				if (FileAccess::get_size(project_settings_path) < 10) {
 					const HashMap<String, Variant> initial_settings = get_initial_settings();
@@ -1654,10 +1654,10 @@ void EditorNode::_scan_external_changes() {
 		}
 	}
 
-	String project_settings_path = ProjectSettings::get_singleton()->get_resource_path().path_join("project.godot");
+	String project_settings_path = ProjectSettings::get_singleton()->get_resource_path().path_join(ProjectSettings::PROJECT_FILE_NAME);
 	if (FileAccess::get_modified_time(project_settings_path) > ProjectSettings::get_singleton()->get_last_saved_time()) {
 		TreeItem *ti = disk_changed_list->create_item(r);
-		ti->set_text(0, "project.godot");
+		ti->set_text(0, ProjectSettings::PROJECT_FILE_NAME);
 		need_reload = true;
 		disk_changed_project = true;
 	}
@@ -4369,17 +4369,18 @@ void EditorNode::_discard_changes(const String &p_str) {
 			_restart_editor();
 		} break;
 		case TOOLS_CLEAR_PROJECT_CACHE: {
+			const String data_path = ProjectSettings::get_singleton()->get_project_data_path();
 			files_to_delete_on_exit = LocalVector<String>{
-				"res://.godot/imported",
-				"res://.godot/exported",
-				"res://.godot/mono",
-				"res://.godot/extension_list.cfg",
-				"res://.godot/global_script_class_cache.cfg",
-				"res://.godot/scene_groups_cache.cfg",
-				"res://.godot/uid_cache.bin",
-				"res://.godot/editor/editor_script_doc_cache.res",
-				"res://.godot/editor/" + EditorFileSystem::CACHE_FILE_NAME,
-				"res://.godot/editor/filesystem_update4",
+				data_path.path_join("imported"),
+				data_path.path_join("exported"),
+				data_path.path_join("mono"),
+				data_path.path_join("extension_list.cfg"),
+				data_path.path_join("global_script_class_cache.cfg"),
+				data_path.path_join("scene_groups_cache.cfg"),
+				data_path.path_join("uid_cache.bin"),
+				data_path.path_join("editor/editor_script_doc_cache.res"),
+				data_path.path_join("editor/" + EditorFileSystem::CACHE_FILE_NAME),
+				data_path.path_join("editor/filesystem_update4"),
 			};
 			_restart_editor(false);
 		} break;

@@ -86,6 +86,7 @@ Variant EditorExportPreset::get_project_setting(const StringName &p_name) {
 			}
 		}
 	}
+	features.append_array(get_variant_tag_list());
 	return ProjectSettings::get_singleton()->get_setting_with_override_and_custom_features(p_name, features);
 }
 
@@ -109,6 +110,7 @@ void EditorExportPreset::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_include_filter"), &EditorExportPreset::get_include_filter);
 	ClassDB::bind_method(D_METHOD("get_exclude_filter"), &EditorExportPreset::get_exclude_filter);
 	ClassDB::bind_method(D_METHOD("get_custom_features"), &EditorExportPreset::get_custom_features);
+	ClassDB::bind_method(D_METHOD("get_variant_tags"), &EditorExportPreset::get_variant_tags);
 	ClassDB::bind_method(D_METHOD("get_patches"), &EditorExportPreset::get_patches);
 	ClassDB::bind_method(D_METHOD("get_export_path"), &EditorExportPreset::get_export_path);
 	ClassDB::bind_method(D_METHOD("get_encryption_in_filter"), &EditorExportPreset::get_enc_in_filters_str);
@@ -516,6 +518,27 @@ void EditorExportPreset::set_custom_features(const String &p_custom_features) {
 
 String EditorExportPreset::get_custom_features() const {
 	return custom_features;
+}
+
+void EditorExportPreset::set_variant_tags(const String &p_variant_tags) {
+	variant_tags = p_variant_tags;
+	EditorExport::singleton->save_presets();
+}
+
+String EditorExportPreset::get_variant_tags() const {
+	return variant_tags;
+}
+
+Vector<String> EditorExportPreset::get_variant_tag_list() const {
+	// In the order given, which is the order variants are looked for; empty entries and repeats dropped.
+	Vector<String> list;
+	for (const String &tag : variant_tags.split(",")) {
+		const String stripped = tag.strip_edges();
+		if (!stripped.is_empty() && !list.has(stripped)) {
+			list.push_back(stripped);
+		}
+	}
+	return list;
 }
 
 void EditorExportPreset::set_enc_in_filters_str(const String &p_filter) {

@@ -88,6 +88,13 @@ TEST_CASE("[PCKPacker] Pack a PCK file with some files and directories") {
 
 	const String base_dir = OS::get_singleton()->get_executable_path().get_base_dir();
 
+	// The bytes packed: every source file in full (an overridden file stays in the PCK too) and the buffer.
+	// Counted from the files, as their sizes depend on the engine's logo.
+	uint64_t content_size = String("Hello world!").to_utf8_buffer().size();
+	for (const String source : { "../version.py", "../misc/logo/icon.png", "../misc/logo/icon.svg", "../misc/logo/logo.png" }) {
+		content_size += (uint64_t)FileAccess::get_file_as_bytes(base_dir.path_join(source)).size();
+	}
+
 	CHECK_MESSAGE(
 			pck_packer.add_file("version.py", base_dir.path_join("../version.py"), "version.py") == OK,
 			"Adding a file to the PCK should return an OK error code.");
@@ -113,10 +120,10 @@ TEST_CASE("[PCKPacker] Pack a PCK file with some files and directories") {
 			err == OK,
 			"The generated non-empty PCK file should be opened successfully.");
 	CHECK_MESSAGE(
-			f->get_length() >= 18000,
+			f->get_length() >= content_size,
 			"The generated non-empty PCK file should be large enough to actually hold the contents specified above.");
 	CHECK_MESSAGE(
-			f->get_length() <= 27000,
+			f->get_length() <= content_size + 4096,
 			"The generated non-empty PCK file shouldn't be too large.");
 }
 

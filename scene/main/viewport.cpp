@@ -3918,6 +3918,78 @@ float Viewport::get_mesh_lod_threshold() const {
 	return mesh_lod_threshold;
 }
 
+void Viewport::_update_retro_rendering() {
+	RS::get_singleton()->viewport_set_retro_rendering(viewport, retro_vertex_snap, retro_affine_texture_mapping, retro_color_depth, retro_dither, retro_resolution, retro_dither_matrix);
+}
+
+void Viewport::set_retro_vertex_snap(bool p_enable) {
+	ERR_MAIN_THREAD_GUARD;
+	retro_vertex_snap = p_enable;
+	_update_retro_rendering();
+}
+
+bool Viewport::is_retro_vertex_snap_enabled() const {
+	ERR_READ_THREAD_GUARD_V(false);
+	return retro_vertex_snap;
+}
+
+void Viewport::set_retro_affine_texture_mapping(bool p_enable) {
+	ERR_MAIN_THREAD_GUARD;
+	retro_affine_texture_mapping = p_enable;
+	_update_retro_rendering();
+}
+
+bool Viewport::is_retro_affine_texture_mapping_enabled() const {
+	ERR_READ_THREAD_GUARD_V(false);
+	return retro_affine_texture_mapping;
+}
+
+void Viewport::set_retro_color_depth(int p_bits) {
+	ERR_MAIN_THREAD_GUARD;
+	ERR_FAIL_COND_MSG(p_bits < 0 || p_bits > 8, "The retro color depth must be from 0 (off) to 8 bits.");
+	retro_color_depth = p_bits;
+	_update_retro_rendering();
+}
+
+int Viewport::get_retro_color_depth() const {
+	ERR_READ_THREAD_GUARD_V(0);
+	return retro_color_depth;
+}
+
+void Viewport::set_retro_dither(bool p_enable) {
+	ERR_MAIN_THREAD_GUARD;
+	retro_dither = p_enable;
+	_update_retro_rendering();
+}
+
+bool Viewport::is_retro_dither_enabled() const {
+	ERR_READ_THREAD_GUARD_V(false);
+	return retro_dither;
+}
+
+void Viewport::set_retro_resolution(const Vector2i &p_resolution) {
+	ERR_MAIN_THREAD_GUARD;
+	retro_resolution = Vector2i(MAX(p_resolution.x, 0), MAX(p_resolution.y, 0));
+	_update_retro_rendering();
+}
+
+Vector2i Viewport::get_retro_resolution() const {
+	ERR_READ_THREAD_GUARD_V(Vector2i());
+	return retro_resolution;
+}
+
+void Viewport::set_retro_dither_matrix(const PackedFloat32Array &p_matrix) {
+	ERR_MAIN_THREAD_GUARD;
+	ERR_FAIL_COND_MSG(p_matrix.size() != 16, "The retro dither matrix must have 16 values (4 rows of 4).");
+	retro_dither_matrix = p_matrix;
+	_update_retro_rendering();
+}
+
+PackedFloat32Array Viewport::get_retro_dither_matrix() const {
+	ERR_READ_THREAD_GUARD_V(PackedFloat32Array());
+	return retro_dither_matrix;
+}
+
 void Viewport::set_use_occlusion_culling(bool p_use_occlusion_culling) {
 	ERR_MAIN_THREAD_GUARD;
 	if (use_occlusion_culling == p_use_occlusion_culling) {
@@ -5232,6 +5304,18 @@ void Viewport::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("is_using_debanding"), &Viewport::is_using_debanding);
 
 	ClassDB::bind_method(D_METHOD("set_use_occlusion_culling", "enable"), &Viewport::set_use_occlusion_culling);
+	ClassDB::bind_method(D_METHOD("set_retro_vertex_snap", "enable"), &Viewport::set_retro_vertex_snap);
+	ClassDB::bind_method(D_METHOD("is_retro_vertex_snap_enabled"), &Viewport::is_retro_vertex_snap_enabled);
+	ClassDB::bind_method(D_METHOD("set_retro_affine_texture_mapping", "enable"), &Viewport::set_retro_affine_texture_mapping);
+	ClassDB::bind_method(D_METHOD("is_retro_affine_texture_mapping_enabled"), &Viewport::is_retro_affine_texture_mapping_enabled);
+	ClassDB::bind_method(D_METHOD("set_retro_color_depth", "bits"), &Viewport::set_retro_color_depth);
+	ClassDB::bind_method(D_METHOD("get_retro_color_depth"), &Viewport::get_retro_color_depth);
+	ClassDB::bind_method(D_METHOD("set_retro_dither", "enable"), &Viewport::set_retro_dither);
+	ClassDB::bind_method(D_METHOD("is_retro_dither_enabled"), &Viewport::is_retro_dither_enabled);
+	ClassDB::bind_method(D_METHOD("set_retro_resolution", "resolution"), &Viewport::set_retro_resolution);
+	ClassDB::bind_method(D_METHOD("get_retro_resolution"), &Viewport::get_retro_resolution);
+	ClassDB::bind_method(D_METHOD("set_retro_dither_matrix", "matrix"), &Viewport::set_retro_dither_matrix);
+	ClassDB::bind_method(D_METHOD("get_retro_dither_matrix"), &Viewport::get_retro_dither_matrix);
 	ClassDB::bind_method(D_METHOD("is_using_occlusion_culling"), &Viewport::is_using_occlusion_culling);
 
 	ClassDB::bind_method(D_METHOD("set_debug_draw", "debug_draw"), &Viewport::set_debug_draw);
@@ -5417,6 +5501,16 @@ void Viewport::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "mesh_lod_threshold", PROPERTY_HINT_RANGE, "0,1024,0.1"), "set_mesh_lod_threshold", "get_mesh_lod_threshold");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "debug_draw", PROPERTY_HINT_ENUM, "Disabled,Unshaded,Lighting,Overdraw,Wireframe,Normal Buffer,VoxelGI Albedo,VoxelGI Lighting,VoxelGI Emission,Shadow Atlas,Directional Shadow Map,Scene Luminance,SSAO,SSIL,Directional Shadow Splits,Decal Atlas,SDFGI Cascades,SDFGI Probes,VoxelGI/SDFGI Buffer,Disable Mesh LOD,OmniLight3D Cluster,SpotLight3D Cluster,Decal Cluster,ReflectionProbe Cluster,Occlusion Culling Buffer,Motion Vectors,Internal Buffer,AreaLight3D Cluster,AreaLight3D Atlas"), "set_debug_draw", "get_debug_draw");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "use_hdr_2d"), "set_use_hdr_2d", "is_using_hdr_2d");
+
+#ifndef _3D_DISABLED
+	ADD_GROUP("Retro Rendering", "retro_");
+	ADD_PROPERTY(PropertyInfo(Variant::VECTOR2I, "retro_resolution", PROPERTY_HINT_NONE, "suffix:px"), "set_retro_resolution", "get_retro_resolution");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "retro_vertex_snap"), "set_retro_vertex_snap", "is_retro_vertex_snap_enabled");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "retro_affine_texture_mapping"), "set_retro_affine_texture_mapping", "is_retro_affine_texture_mapping_enabled");
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "retro_color_depth", PROPERTY_HINT_RANGE, "0,8,1,suffix:bits"), "set_retro_color_depth", "get_retro_color_depth");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "retro_dither"), "set_retro_dither", "is_retro_dither_enabled");
+	ADD_PROPERTY(PropertyInfo(Variant::PACKED_FLOAT32_ARRAY, "retro_dither_matrix"), "set_retro_dither_matrix", "get_retro_dither_matrix");
+#endif
 
 #ifndef _3D_DISABLED
 	ADD_GROUP("Scaling 3D", "");
@@ -5617,6 +5711,14 @@ Viewport::Viewport() {
 	set_positional_shadow_atlas_quadrant_subdiv(3, SHADOW_ATLAS_QUADRANT_SUBDIV_64);
 
 	set_mesh_lod_threshold(mesh_lod_threshold);
+
+	// Retro rendering's default dither: a 4x4 Bayer matrix, in levels of the color cut, from 0 to 1 (the cut truncates, so it averages out).
+	static const int bayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+	retro_dither_matrix.resize(16);
+	for (int i = 0; i < 16; i++) {
+		retro_dither_matrix.set(i, (bayer[i] + 0.5f) / 16.0f);
+	}
+	_update_retro_rendering();
 
 	String id = itos(get_instance_id());
 	input_group = "_vp_input" + id;
