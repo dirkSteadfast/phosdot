@@ -4,7 +4,7 @@
   <img src="misc/logo/logo.svg" width="400" alt="Phosdot Engine logo">
 </p>
 
-**Phosdot Engine** is a free and open-source 2D and 3D game engine, based on the [Godot Engine](https://godotengine.org).
+**Phosdot Engine** is a highly experimental free and open-source 2D and 3D game engine, based on the [Godot Engine](https://godotengine.org).
 It follows Godot's stable releases and adds general features of its own, such as options for retro-style 3D rendering.
 
 It is an independent project: it is not made, endorsed or supported by the Godot Foundation or the Godot Engine
