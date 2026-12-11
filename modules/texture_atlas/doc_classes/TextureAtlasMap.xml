@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="TextureAtlasMap" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		One texture atlas as built at export: its picture and where each texture went.
+	</brief_description>
+	<description>
+		Made by the export when [member ProjectSettings.rendering/textures/atlas/build_at_export] is on, one for each atlas in the project's atlas table ([TextureAtlasTable]), and added to the exported project at [method get_map_path]. A game that draws from the atlas itself, by page and palette, loads it from there; so can code that builds meshes at run time and needs a texture's place in a plain atlas. In the editor there is none, and the textures are still their own files.
+		A paged atlas's picture is [member size] 16-bit units, as [member data] (little-endian, row by row) or as an [Image] from [method get_image]. A plain atlas's picture, as exported, is the texture at [method get_texture_path], and its [member data] is empty; [method get_image] loads it. Each texture's place is in [member places], by its path; [member pieces] lists the parts of the picture that hold something, textures and palettes, for a game that puts them into an atlas of its own.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_image" qualifiers="const">
+			<return type="Image" />
+			<description>
+				Returns the picture. The paged layout's is an [constant Image.FORMAT_RG8] image, one unit a pixel, the low byte in red; sample it with [code]modules/texture_atlas/shaders/paged_texture.gdshaderinc[/code]. The plain layout's is an [constant Image.FORMAT_RGBA8] image, sampled as any texture: [member data], or the texture at [method get_texture_path] when [member data] is empty.
+			</description>
+		</method>
+		<method name="get_map_path" qualifiers="static">
+			<return type="String" />
+			<param index="0" name="atlas_name" type="StringName" />
+			<description>
+				Returns where the export puts the map of the atlas named [param atlas_name]: [code]res://.texture_atlas/&lt;name&gt;.res[/code].
+			</description>
+		</method>
+		<method name="get_place" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="path" type="String" />
+			<description>
+				Returns the place of the texture at [param path], as [method TextureAtlasBuilder.get_place] gives it: [code]rect[/code], [code]page_origin[/code], [code]page[/code], [code]uv_rect[/code], [code]depth[/code], [code]palette_place[/code] and [code]palette_size[/code]. Empty if the texture isn't in this atlas.
+			</description>
+		</method>
+		<method name="get_texture_path" qualifiers="static">
+			<return type="String" />
+			<param index="0" name="atlas_name" type="StringName" />
+			<description>
+				Where an exported project holds a plain atlas's texture, which the exported meshes' materials sample.
+			</description>
+		</method>
+		<method name="has_texture" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="path" type="String" />
+			<description>
+				Returns [code]true[/code] if the texture at [param path] is in this atlas.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="atlas_name" type="StringName" setter="set_atlas_name" getter="get_atlas_name" default="&amp;&quot;&quot;">
+			The atlas's name in the atlas table.
+		</member>
+		<member name="data" type="PackedByteArray" setter="set_data" getter="get_data" default="PackedByteArray()">
+			The picture, row by row: the paged layout's units as little-endian bytes, or the plain layout's RGBA8 texels.
+		</member>
+		<member name="layout" type="int" setter="set_layout" getter="get_layout" default="0">
+			The atlas's layout, as [enum TextureAtlasDefinition.Layout].
+		</member>
+		<member name="pieces" type="Array" setter="set_pieces" getter="get_pieces" default="[]">
+			The parts of the picture that hold something, each a [Dictionary] with [code]name[/code], [code]palette[/code], [code]rect[/code] (in units) and [code skip-lint]data[/code], as [method TextureAtlasBuilder.get_pieces] gives them.
+		</member>
+		<member name="places" type="Dictionary" setter="set_places" getter="get_places" default="{}">
+			Each texture's place, by its path; see [method get_place].
+		</member>
+		<member name="size" type="Vector2i" setter="set_size" getter="get_size" default="Vector2i(0, 0)">
+			The picture's size, in units.
+		</member>
+	</members>
+</class>

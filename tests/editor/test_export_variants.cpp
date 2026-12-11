@@ -2,9 +2,10 @@
 /*  test_export_variants.cpp                                              */
 /**************************************************************************/
 /*                         This file is part of:                          */
-/*                             GODOT ENGINE                               */
-/*                        https://godotengine.org                         */
+/*                             PHOSDOT ENGINE                             */
+/*                https://github.com/dirkSteadfast/phosdot                */
 /**************************************************************************/
+/* Copyright (c) 2026-present Phosdot Engine contributors.                */
 /* Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md). */
 /* Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.                  */
 /*                                                                        */

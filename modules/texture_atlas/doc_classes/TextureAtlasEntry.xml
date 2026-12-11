@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="TextureAtlasEntry" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		One texture's entry in a [TextureAtlasTable].
+	</brief_description>
+	<description>
+		Which atlas a texture goes in, its place in that atlas's order, and the settings it is packed with. Most settings are only used by the paged layout.
+	</description>
+	<tutorials>
+	</tutorials>
+	<members>
+		<member name="atlas" type="StringName" setter="set_atlas" getter="get_atlas" default="&amp;&quot;&quot;">
+			The name of the atlas the texture goes in.
+		</member>
+		<member name="color_depth" type="int" setter="set_color_depth" getter="get_color_depth" enum="TextureAtlasEntry.ColorDepth" default="0">
+			The texture's colour depth in a paged atlas.
+		</member>
+		<member name="missing" type="bool" setter="set_missing" getter="is_missing" default="false">
+			[code]true[/code] if the texture couldn't be found the last time the entry was looked up. A missing entry is kept until it's removed by hand.
+		</member>
+		<member name="order" type="int" setter="set_order" getter="get_order" default="0">
+			The texture's place in its atlas's list. The plain layout packs in this order where it can; the paged layout places textures in it.
+		</member>
+		<member name="page" type="int" setter="set_page" getter="get_page" default="-1">
+			The page the texture must sit in, in a paged atlas, or [code]-1[/code] for any page.
+		</member>
+		<member name="palette" type="String" setter="set_palette" getter="get_palette" default="&quot;&quot;">
+			A palette file the texture is mapped onto, for an indexed colour depth. Empty: the texture's own palette, or one made from its colours.
+		</member>
+		<member name="palette_place" type="Vector2i" setter="set_palette_place" getter="get_palette_place" default="Vector2i(-1, -1)">
+			A fixed place for the texture's palette in a paged atlas, in 16-bit units, or [code](-1, -1)[/code] to place it at export.
+		</member>
+		<member name="place" type="Vector2i" setter="set_place" getter="get_place" default="Vector2i(-1, -1)">
+			A fixed place for the texture in a paged atlas, in 16-bit units, or [code](-1, -1)[/code] to place it at export.
+		</member>
+		<member name="repeat" type="int" setter="set_repeat" getter="get_repeat" enum="TextureAtlasEntry.Repeat" default="0">
+			Whether the texture repeats across its faces. Auto decides at export from the UVs of the meshes that use it.
+		</member>
+		<member name="texture_path" type="String" setter="set_texture_path" getter="get_texture_path" default="&quot;&quot;">
+			The texture's path, the fallback when its UID can't be found.
+		</member>
+		<member name="uid" type="String" setter="set_uid" getter="get_uid" default="&quot;&quot;">
+			The texture's UID, as [code]uid://[/code] text. The key the entry is found by.
+		</member>
+	</members>
+	<constants>
+		<constant name="REPEAT_AUTO" value="0" enum="Repeat">
+			Decided at export: a texture whose meshes' UVs leave [code][0, 1][/code] repeats.
+		</constant>
+		<constant name="REPEAT_CLAMP" value="1" enum="Repeat">
+			The texture doesn't repeat; UVs are clamped to it.
+		</constant>
+		<constant name="REPEAT_ENABLED" value="2" enum="Repeat">
+			The texture repeats.
+		</constant>
+		<constant name="COLOR_DEPTH_16_BIT" value="0" enum="ColorDepth">
+			16 bits a texel: 5 bits each of red, green and blue, and a semi-transparency bit.
+		</constant>
+		<constant name="COLOR_DEPTH_8_BIT_INDEXED" value="1" enum="ColorDepth">
+			8 bits a texel, indexing a 256-colour palette.
+		</constant>
+		<constant name="COLOR_DEPTH_4_BIT_INDEXED" value="2" enum="ColorDepth">
+			4 bits a texel, indexing a 16-colour palette.
+		</constant>
+	</constants>
+</class>

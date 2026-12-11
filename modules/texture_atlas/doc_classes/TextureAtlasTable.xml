@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="TextureAtlasTable" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		The project's table of textures packed into atlases at export.
+	</brief_description>
+	<description>
+		One committed resource that gives some of a project's textures an atlas, an order in it and the settings they are packed with. Textures stay separate files while the project is made; exporting the project with [code]rendering/textures/atlas/build_at_export[/code] on packs each atlas's textures into one texture. That setting is off by default, and the table is at [code]rendering/textures/atlas/table_path[/code] ([code]res://texture_atlases.tres[/code] by default).
+		The table never changes a texture's import. Entries are found by the texture's UID first, then by its path; the editor keeps the paths in step when textures are moved or renamed in the FileSystem dock, and marks the entries of removed textures as missing rather than dropping them.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="add_atlas">
+			<return type="TextureAtlasDefinition" />
+			<param index="0" name="name" type="StringName" />
+			<param index="1" name="layout" type="int" enum="TextureAtlasDefinition.Layout" default="0" />
+			<description>
+				Adds an atlas with the given name and layout, or returns the existing one with that name.
+			</description>
+		</method>
+		<method name="add_texture">
+			<return type="TextureAtlasEntry" />
+			<param index="0" name="path" type="String" />
+			<param index="1" name="atlas" type="StringName" />
+			<description>
+				Adds the texture at [param path] to [param atlas], last in its order, adding the atlas if there is none with that name. A texture already in another atlas moves to this one; one already in this atlas is left as it is.
+			</description>
+		</method>
+		<method name="find_entry" qualifiers="const">
+			<return type="int" />
+			<param index="0" name="path" type="String" />
+			<description>
+				Returns the index in [member entries] of the texture at [param path], found by its UID first and then by its path, or [code]-1[/code].
+			</description>
+		</method>
+		<method name="get_atlas" qualifiers="const">
+			<return type="TextureAtlasDefinition" />
+			<param index="0" name="name" type="StringName" />
+			<description>
+				Returns the atlas with the given name, or [code]null[/code].
+			</description>
+		</method>
+		<method name="get_atlas_entries" qualifiers="const">
+			<return type="TextureAtlasEntry[]" />
+			<param index="0" name="atlas" type="StringName" />
+			<description>
+				Returns the entries of [param atlas], in their order.
+			</description>
+		</method>
+		<method name="get_missing_paths">
+			<return type="PackedStringArray" />
+			<description>
+				Returns the paths of the entries whose textures can't be found by UID or by path.
+			</description>
+		</method>
+		<method name="get_project_table_path" qualifiers="static">
+			<return type="String" />
+			<description>
+				Returns the project's table path, the [code]rendering/textures/atlas/table_path[/code] project setting.
+			</description>
+		</method>
+		<method name="mark_folder_missing">
+			<return type="bool" />
+			<param index="0" name="folder" type="String" />
+			<description>
+				Marks every entry under [param folder] as missing. Returns [code]true[/code] if any changed.
+			</description>
+		</method>
+		<method name="mark_missing">
+			<return type="bool" />
+			<param index="0" name="path" type="String" />
+			<description>
+				Marks the entry of the texture at [param path] as missing; it is kept, so an undo or a re-add finds it. Returns [code]true[/code] if it changed.
+			</description>
+		</method>
+		<method name="move_entry">
+			<return type="void" />
+			<param index="0" name="path" type="String" />
+			<param index="1" name="new_order" type="int" />
+			<description>
+				Moves the texture at [param path] to [param new_order] in its atlas's list, renumbering the others.
+			</description>
+		</method>
+		<method name="remove_texture">
+			<return type="bool" />
+			<param index="0" name="path" type="String" />
+			<description>
+				Removes the texture at [param path] from the table. Returns [code]false[/code] if it wasn't in it.
+			</description>
+		</method>
+		<method name="resolve_entry">
+			<return type="String" />
+			<param index="0" name="index" type="int" />
+			<param index="1" name="write_back" type="bool" default="true" />
+			<description>
+				Returns where the texture of entry [param index] is now, or an empty string if it can't be found. The entry's UID is looked up; if it doesn't lead to the entry's path, the path wins when its file exists, and the UID's path is taken when only that one does. With [param write_back], the entry's path, UID and [member TextureAtlasEntry.missing] are brought up to date.
+			</description>
+		</method>
+		<method name="update_path_after_move">
+			<return type="bool" />
+			<param index="0" name="old_path" type="String" />
+			<param index="1" name="new_path" type="String" />
+			<description>
+				Changes the path of the entry at [param old_path] to [param new_path] and takes the texture's UID there. Returns [code]true[/code] if an entry changed.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="atlases" type="TextureAtlasDefinition[]" setter="set_atlases" getter="get_atlases" default="[]">
+			The atlases, each with its name, layout and padding.
+		</member>
+		<member name="entries" type="TextureAtlasEntry[]" setter="set_entries" getter="get_entries" default="[]">
+			One entry per texture in an atlas.
+		</member>
+	</members>
+</class>

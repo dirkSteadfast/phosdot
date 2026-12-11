@@ -3504,6 +3504,12 @@
 		<member name="rendering/shading/overrides/force_vertex_shading" type="bool" setter="" getter="" default="false">
 			If [code]true[/code], forces vertex shading for all rendering. This can increase performance a lot, but also reduces quality immensely. Can be used to optimize performance on low-end mobile devices.
 		</member>
+		<member name="rendering/textures/atlas/build_at_export" type="bool" setter="" getter="" default="false">
+			If [code]true[/code], exporting the project packs the textures that the atlas table at [member rendering/textures/atlas/table_path] gives an atlas into one texture per atlas, as [TextureAtlasMap]s. Meshes that sample a plain atlas's textures are changed in the export only, to sample the atlas instead. The project's own files are never changed. If [code]false[/code], exports are unchanged.
+		</member>
+		<member name="rendering/textures/atlas/table_path" type="String" setter="" getter="" default="&quot;res://texture_atlases.tres&quot;">
+			The path of the project's atlas table, a [TextureAtlasTable] that gives textures an atlas, an order in it and the settings they are packed with. Used by the editor's Texture Atlases dock, and at export when [member rendering/textures/atlas/build_at_export] is [code]true[/code].
+		</member>
 		<member name="rendering/textures/basis_universal/rdo_dict_size" type="int" setter="" getter="" default="1024">
 			The dictionary size for Rate-Distortion Optimization (RDO) when importing textures as Basis Universal and when RDO is enabled, ranging from [code]64[/code] to [code]65536[/code]. Higher values reduce the file sizes further, but make encoding times significantly longer.
 		</member>

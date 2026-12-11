@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="TextureAtlasDefinition" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		One atlas in a [TextureAtlasTable].
+	</brief_description>
+	<description>
+		An atlas's name, layout and padding. Its textures are the [TextureAtlasTable]'s entries naming it, in their order.
+	</description>
+	<tutorials>
+	</tutorials>
+	<members>
+		<member name="atlas_name" type="StringName" setter="set_atlas_name" getter="get_atlas_name" default="&amp;&quot;&quot;">
+			The atlas's name, as [member TextureAtlasEntry.atlas] names it.
+		</member>
+		<member name="layout" type="int" setter="set_layout" getter="get_layout" enum="TextureAtlasDefinition.Layout" default="0">
+			How the atlas is laid out.
+		</member>
+		<member name="padding" type="int" setter="set_padding" getter="get_padding" default="0">
+			Edge texels repeated around each texture, for linear filtering or mipmaps. Nearest filtering needs none.
+		</member>
+	</members>
+	<constants>
+		<constant name="LAYOUT_PLAIN" value="0" enum="Layout">
+			An ordinary texture holding the textures side by side.
+		</constant>
+		<constant name="LAYOUT_PAGED" value="1" enum="Layout">
+			A 1024x512 picture of 16-bit units cut into 256-row pages, with indexed textures and their palettes beside them.
+		</constant>
+	</constants>
+</class>

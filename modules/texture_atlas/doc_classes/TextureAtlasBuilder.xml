@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="TextureAtlasBuilder" inherits="RefCounted" api_type="editor" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		Packs textures into one atlas picture at export.
+	</brief_description>
+	<description>
+		Packs textures into one atlas. The paged layout is a [constant PAGED_WIDTH]x[constant PAGED_HEIGHT] picture of 16-bit units, cut into [constant PAGE_WIDTH]-unit-wide, [constant PAGE_HEIGHT]-row page columns. A texture sits in a 256x256-texel window from its page's corner: that window is 64 units wide at 4 bits a texel, 128 at 8 and 256 at 16. Indexed textures' palettes are rows of 16 or 256 units, at x a multiple of 16. A unit is 5:5:5 colour (red in the lowest bits) plus a semi-transparency bit; [code]0x0000[/code] is transparent.
+		Add textures, call [method build_paged], then read the picture with [method get_paged_image] or [method get_paged_bytes] and each texture's place with [method get_place]. Textures with a fixed place or page are placed first, then the rest in the order they were added; palettes last, shared where they are the same. A fixed palette may lie over other palettes where their colours agree (a 16-colour palette inside a 256-colour one), never over a texture.
+		The shader include [code]modules/texture_atlas/shaders/paged_texture.gdshaderinc[/code] samples a texture from the picture.
+		The add methods return [code]false[/code], with an error, for a name already added, a texture larger than 256x256, or input that doesn't match its colour depth.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="add_indexed_texture">
+			<return type="bool" />
+			<param index="0" name="name" type="String" />
+			<param index="1" name="indices" type="PackedByteArray" />
+			<param index="2" name="width" type="int" />
+			<param index="3" name="height" type="int" />
+			<param index="4" name="depth" type="int" enum="TextureAtlasEntry.ColorDepth" />
+			<param index="5" name="palette" type="PackedByteArray" />
+			<param index="6" name="place" type="Vector2i" default="Vector2i(-1, -1)" />
+			<param index="7" name="page" type="int" default="-1" />
+			<param index="8" name="palette_place" type="Vector2i" default="Vector2i(-1, -1)" />
+			<description>
+				Adds a texture from its indices, one byte a texel, and its palette, its units as little-endian bytes. [param place] fixes its place in units and [param page] its page; [param palette_place] fixes its palette's place. Returns [code]false[/code] if the input doesn't fit the colour depth.
+			</description>
+		</method>
+		<method name="add_packed_texture">
+			<return type="bool" />
+			<param index="0" name="name" type="String" />
+			<param index="1" name="units" type="PackedByteArray" />
+			<param index="2" name="width" type="int" />
+			<param index="3" name="height" type="int" />
+			<param index="4" name="depth" type="int" enum="TextureAtlasEntry.ColorDepth" />
+			<param index="5" name="palette" type="PackedByteArray" default="PackedByteArray()" />
+			<param index="6" name="place" type="Vector2i" default="Vector2i(-1, -1)" />
+			<param index="7" name="page" type="int" default="-1" />
+			<param index="8" name="palette_place" type="Vector2i" default="Vector2i(-1, -1)" />
+			<description>
+				Adds a texture already packed into units as the picture holds them (little-endian bytes, [method units_wide] units a row), with its palette for an indexed depth. Returns [code]false[/code] if the size doesn't match.
+			</description>
+		</method>
+		<method name="add_plain_texture">
+			<return type="bool" />
+			<param index="0" name="name" type="String" />
+			<param index="1" name="image" type="Image" />
+			<description>
+				Adds a texture to the plain layout, copied as RGBA8 (decompressed and without mipmaps). The order it is added in is its place in the rows of [constant PLAIN_PACK_IN_ORDER]. Returns [code]false[/code] if the name is already there.
+			</description>
+		</method>
+		<method name="add_texture">
+			<return type="bool" />
+			<param index="0" name="name" type="String" />
+			<param index="1" name="image" type="Image" />
+			<param index="2" name="depth" type="int" enum="TextureAtlasEntry.ColorDepth" />
+			<param index="3" name="place" type="Vector2i" default="Vector2i(-1, -1)" />
+			<param index="4" name="page" type="int" default="-1" />
+			<param index="5" name="palette" type="PackedByteArray" default="PackedByteArray()" />
+			<param index="6" name="palette_place" type="Vector2i" default="Vector2i(-1, -1)" />
+			<description>
+				Adds a texture from an image: in units at 16 bits, or indexed, using the image's own colours when there are few enough, else a reduced palette, or mapped onto [param palette] when it isn't empty. Returns [code]false[/code] for an empty image or a texture wider or taller than its window.
+			</description>
+		</method>
+		<method name="build_paged">
+			<return type="int" enum="Error" />
+			<description>
+				Places every texture and palette and makes the picture. Returns [constant OK], [constant ERR_OUT_OF_MEMORY] when the picture is full, [constant ERR_ALREADY_IN_USE] when fixed places overlap, or [constant ERR_PARAMETER_RANGE_ERROR] for a place outside the picture or its window; [method get_error_text] says which.
+			</description>
+		</method>
+		<method name="build_plain">
+			<return type="int" enum="Error" />
+			<param index="0" name="padding" type="int" default="0" />
+			<param index="1" name="max_width" type="int" default="2048" />
+			<param index="2" name="packing" type="int" enum="TextureAtlasBuilder.PlainPacking" default="0" />
+			<description>
+				Packs the plain layout's textures into one RGBA8 picture. Each texture is copied exactly, with [param padding] texels around it that repeat its nearest edge. The picture is no wider than [param max_width]; its height is what the packing needs. [param packing] is a [enum PlainPacking]. On failure, [method get_plain_error_text] says why and nothing is kept.
+			</description>
+		</method>
+		<method name="can_have_window" qualifiers="static">
+			<return type="bool" />
+			<param index="0" name="width" type="int" />
+			<param index="1" name="height" type="int" />
+			<description>
+				Whether a texture of this size can repeat with a texture window: both sides powers of two from 8 to 256.
+			</description>
+		</method>
+		<method name="clear">
+			<return type="void" />
+			<description>
+				Removes every texture and the built picture.
+			</description>
+		</method>
+		<method name="clear_plain">
+			<return type="void" />
+			<description>
+				Removes the plain layout's textures and its built picture.
+			</description>
+		</method>
+		<method name="color_to_unit" qualifiers="static">
+			<return type="int" />
+			<param index="0" name="color" type="Color" />
+			<param index="1" name="semi_transparent_from_alpha" type="bool" default="true" />
+			<description>
+				Returns a colour as a 16-bit unit. Alpha 0 gives the transparent unit; with [param semi_transparent_from_alpha], other alpha below 1 sets the semi-transparency bit. Opaque black becomes [code]0x8000[/code] so it is still drawn.
+			</description>
+		</method>
+		<method name="get_error_text" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns what went wrong in the last [method build_paged], with a summary of the picture's contents when it was full.
+			</description>
+		</method>
+		<method name="get_names" qualifiers="const">
+			<return type="PackedStringArray" />
+			<description>
+				Returns the names of the placed textures, in the order they were added.
+			</description>
+		</method>
+		<method name="get_paged_bytes" qualifiers="const">
+			<return type="PackedByteArray" />
+			<description>
+				Returns the built picture's units as little-endian bytes, row by row.
+			</description>
+		</method>
+		<method name="get_paged_image" qualifiers="const">
+			<return type="Image" />
+			<description>
+				Returns the built picture as an [constant Image.FORMAT_RG8] image, one unit a pixel, the low byte in red.
+			</description>
+		</method>
+		<method name="get_pieces" qualifiers="const">
+			<return type="Array" />
+			<description>
+				Returns the parts of the picture that hold something, each a [Dictionary] with [code]name[/code], [code]palette[/code] (a [bool]), [code]rect[/code] (in units) and [code]data[/code] (its units as little-endian bytes).
+			</description>
+		</method>
+		<method name="get_place" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="name" type="String" />
+			<description>
+				Returns where a texture went: a [Dictionary] with [code]rect[/code] (in units), [code]page_origin[/code], [code]page[/code], [code]uv_rect[/code] (in texels from the page's corner), [code]depth[/code], [code]palette_place[/code], [code]palette_size[/code], and [code]window_mask[/code] and [code]window_offset[/code] (in texels; a mask of zero for a texture without a window, see [method set_texture_window]). Empty if there's no such texture.
+			</description>
+		</method>
+		<method name="get_plain_error_text" qualifiers="const">
+			<return type="String" />
+			<description>
+				Why the last [method build_plain] failed, or empty.
+			</description>
+		</method>
+		<method name="get_plain_image" qualifiers="const">
+			<return type="Image" />
+			<description>
+				The plain layout's picture, after [method build_plain].
+			</description>
+		</method>
+		<method name="get_plain_names" qualifiers="const">
+			<return type="PackedStringArray" />
+			<description>
+				The plain layout's textures, in the order they were added.
+			</description>
+		</method>
+		<method name="get_plain_place" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="name" type="String" />
+			<description>
+				Where a texture went in the plain layout: a [Dictionary] with [code]rect[/code] (in texels, the padding not included) and [code]uv_rect[/code] (the same rectangle in 0-1 UVs). Empty if there's no such texture or the atlas isn't built.
+			</description>
+		</method>
+		<method name="make_plain_map" qualifiers="const">
+			<return type="TextureAtlasMap" />
+			<param index="0" name="atlas_name" type="StringName" />
+			<description>
+				A [TextureAtlasMap] of the built plain layout: its picture (RGBA8) and each texture's place, as [method get_plain_place] gives it.
+			</description>
+		</method>
+		<method name="set_texture_window">
+			<return type="bool" />
+			<param index="0" name="name" type="String" />
+			<param index="1" name="window" type="bool" />
+			<description>
+				Marks an added texture as repeating across a face. [method build_paged] then places it at a multiple of its own size from its page's corner and gives its place a texture window: a shader repeats it inside its square with [code](texel &amp; ~window_mask) | (window_offset &amp; window_mask)[/code], as [code]paged_window()[/code] in [code]paged_texture.gdshaderinc[/code] does. Returns [code]false[/code] for a size [method can_have_window] refuses, or no texture of that name.
+			</description>
+		</method>
+		<method name="unit_to_color" qualifiers="static">
+			<return type="Color" />
+			<param index="0" name="unit" type="int" />
+			<description>
+				Returns a 16-bit unit as a colour: alpha 0 for the transparent unit, 0.5 where the semi-transparency bit is set on a colour.
+			</description>
+		</method>
+		<method name="units_wide" qualifiers="static">
+			<return type="int" />
+			<param index="0" name="width" type="int" />
+			<param index="1" name="depth" type="int" enum="TextureAtlasEntry.ColorDepth" />
+			<description>
+				Returns how many units a row [param width] texels wide takes at [param depth].
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="semi_transparent_from_alpha" type="bool" setter="set_semi_transparent_from_alpha" getter="is_semi_transparent_from_alpha" default="true">
+			If [code]true[/code], colours with alpha above 0 and below 1 get the semi-transparency bit.
+		</member>
+	</members>
+	<constants>
+		<constant name="PAGED_WIDTH" value="1024">
+			The paged picture's width, in units.
+		</constant>
+		<constant name="PAGED_HEIGHT" value="512">
+			The paged picture's height, in units.
+		</constant>
+		<constant name="PAGE_WIDTH" value="64">
+			A page column's width, in units.
+		</constant>
+		<constant name="PAGE_HEIGHT" value="256">
+			A page column's height, in rows.
+		</constant>
+		<constant name="PLAIN_PACK_IN_ORDER" value="0" enum="PlainPacking">
+			The plain layout in rows, left to right in the order the textures were added, so neighbours in the list stay neighbours in the atlas.
+		</constant>
+		<constant name="PLAIN_PACK_TIGHT" value="1" enum="PlainPacking">
+			The plain layout packed by [method Geometry2D.make_atlas], sorted by size, for the smallest picture.
+		</constant>
+	</constants>
+</class>
